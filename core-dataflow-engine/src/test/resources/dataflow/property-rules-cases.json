@@ -1,0 +1,316 @@
+{
+  "version": 1,
+  "nodeName": "测试节点",
+  "cases": [
+    {
+      "name": "required-missing",
+      "schema": [
+        {"name": "url", "label": "请求地址", "type": "string", "required": true}
+      ],
+      "properties": {},
+      "expect": {"ok": false, "message": "节点「测试节点」缺少必填配置：请求地址"}
+    },
+    {
+      "name": "required-satisfied",
+      "schema": [
+        {"name": "url", "label": "请求地址", "type": "string", "required": true}
+      ],
+      "properties": {"url": "http://example/api"},
+      "expect": {"ok": true}
+    },
+    {
+      "name": "visible-when-hidden-skip",
+      "schema": [
+        {"name": "mode", "label": "读取方式", "type": "select", "required": true, "defaultValue": "SQL"},
+        {"name": "tableRef", "label": "选择表", "type": "table", "required": true, "visibleWhen": "mode == 'TABLE'"}
+      ],
+      "properties": {},
+      "expect": {"ok": true}
+    },
+    {
+      "name": "visible-when-shown-by-properties",
+      "schema": [
+        {"name": "mode", "label": "读取方式", "type": "select", "required": true, "defaultValue": "SQL"},
+        {"name": "tableRef", "label": "选择表", "type": "table", "required": true, "visibleWhen": "mode == 'TABLE'"}
+      ],
+      "properties": {"mode": "TABLE"},
+      "expect": {"ok": false, "message": "节点「测试节点」缺少必填配置：选择表"}
+    },
+    {
+      "name": "visible-when-shown-by-default-value",
+      "schema": [
+        {"name": "mode", "label": "读取方式", "type": "select", "required": true, "defaultValue": "TABLE"},
+        {"name": "tableRef", "label": "选择表", "type": "table", "required": true, "visibleWhen": "mode == 'TABLE'"}
+      ],
+      "properties": {},
+      "expect": {"ok": false, "message": "节点「测试节点」缺少必填配置：选择表"}
+    },
+    {
+      "name": "visible-when-multi-condition-off",
+      "schema": [
+        {"name": "mode", "label": "读取方式", "type": "select", "defaultValue": "TABLE"},
+        {"name": "flag", "label": "开关", "type": "string", "defaultValue": "off"},
+        {"name": "where", "label": "筛选条件", "type": "string", "required": true, "visibleWhen": "mode == 'TABLE' && flag != 'off'"}
+      ],
+      "properties": {},
+      "expect": {"ok": true}
+    },
+    {
+      "name": "visible-when-multi-condition-on",
+      "schema": [
+        {"name": "mode", "label": "读取方式", "type": "select", "defaultValue": "TABLE"},
+        {"name": "flag", "label": "开关", "type": "string", "defaultValue": "off"},
+        {"name": "where", "label": "筛选条件", "type": "string", "required": true, "visibleWhen": "mode == 'TABLE' && flag != 'off'"}
+      ],
+      "properties": {"flag": "on"},
+      "expect": {"ok": false, "message": "节点「测试节点」缺少必填配置：筛选条件"}
+    },
+    {
+      "name": "pattern-ok",
+      "schema": [
+        {"name": "name", "label": "名称", "type": "string", "required": true,
+          "rules": [{"kind": "PATTERN", "pattern": "[\\p{L}_$][\\p{L}\\p{N}_$]*", "message": "名称不合法：需为变量名（字母/中文/下划线开头，不含空格与符号）"}]}
+      ],
+      "properties": {"name": "orderNo"},
+      "expect": {"ok": true}
+    },
+    {
+      "name": "pattern-fail",
+      "schema": [
+        {"name": "name", "label": "名称", "type": "string", "required": true,
+          "rules": [{"kind": "PATTERN", "pattern": "[\\p{L}_$][\\p{L}\\p{N}_$]*", "message": "名称不合法：需为变量名（字母/中文/下划线开头，不含空格与符号）"}]}
+      ],
+      "properties": {"name": "a b"},
+      "expect": {"ok": false, "message": "节点「测试节点」名称不合法：需为变量名（字母/中文/下划线开头，不含空格与符号）"}
+    },
+    {
+      "name": "equals-true-ok",
+      "schema": [
+        {"name": "allowWrite", "label": "确认写入", "type": "boolean", "required": true, "defaultValue": false,
+          "rules": [{"kind": "EQUALS", "equalsValue": "true", "message": "必须勾选「确认写入」后才能保存"}]}
+      ],
+      "properties": {"allowWrite": true},
+      "expect": {"ok": true}
+    },
+    {
+      "name": "equals-false-fail",
+      "schema": [
+        {"name": "allowWrite", "label": "确认写入", "type": "boolean", "required": true, "defaultValue": false,
+          "rules": [{"kind": "EQUALS", "equalsValue": "true", "message": "必须勾选「确认写入」后才能保存"}]}
+      ],
+      "properties": {"allowWrite": false},
+      "expect": {"ok": false, "message": "节点「测试节点」必须勾选「确认写入」后才能保存"}
+    },
+    {
+      "name": "min-fail",
+      "schema": [
+        {"name": "maxRows", "label": "最大行数", "type": "number",
+          "rules": [{"kind": "MIN", "min": 1, "message": "最大行数不能小于 1"}]}
+      ],
+      "properties": {"maxRows": 0},
+      "expect": {"ok": false, "message": "节点「测试节点」最大行数不能小于 1"}
+    },
+    {
+      "name": "max-fail",
+      "schema": [
+        {"name": "maxRows", "label": "最大行数", "type": "number",
+          "rules": [{"kind": "MAX", "max": 100, "message": "最大行数不能大于 100"}]}
+      ],
+      "properties": {"maxRows": 101},
+      "expect": {"ok": false, "message": "节点「测试节点」最大行数不能大于 100"}
+    },
+    {
+      "name": "min-max-ok",
+      "schema": [
+        {"name": "maxRows", "label": "最大行数", "type": "number",
+          "rules": [{"kind": "MIN", "min": 1, "message": "最大行数不能小于 1"},
+                    {"kind": "MAX", "max": 100, "message": "最大行数不能大于 100"}]}
+      ],
+      "properties": {"maxRows": 50},
+      "expect": {"ok": true}
+    },
+    {
+      "name": "items-required-fail",
+      "schema": [
+        {"name": "metrics", "label": "聚合指标", "type": "json", "required": true,
+          "rules": [{"kind": "ITEMS_REQUIRED", "itemField": "name", "message": "存在未设置输出列名的指标"}]}
+      ],
+      "properties": {"metrics": [{"func": "SUM", "column": "amount"}]},
+      "expect": {"ok": false, "message": "节点「测试节点」存在未设置输出列名的指标"}
+    },
+    {
+      "name": "items-required-ok",
+      "schema": [
+        {"name": "metrics", "label": "聚合指标", "type": "json", "required": true,
+          "rules": [{"kind": "ITEMS_REQUIRED", "itemField": "name", "message": "存在未设置输出列名的指标"}]}
+      ],
+      "properties": {"metrics": [{"name": "total", "func": "SUM", "column": "amount"}]},
+      "expect": {"ok": true}
+    },
+    {
+      "name": "item-one-of-fail",
+      "schema": [
+        {"name": "metrics", "label": "聚合指标", "type": "json", "required": true,
+          "rules": [{"kind": "ITEM_ONE_OF", "itemField": "func", "values": ["COUNT", "SUM"], "message": "不支持的聚合函数"}]}
+      ],
+      "properties": {"metrics": [{"name": "total", "func": "MEDIAN"}]},
+      "expect": {"ok": false, "message": "节点「测试节点」不支持的聚合函数"}
+    },
+    {
+      "name": "item-one-of-ok",
+      "schema": [
+        {"name": "metrics", "label": "聚合指标", "type": "json", "required": true,
+          "rules": [{"kind": "ITEM_ONE_OF", "itemField": "func", "values": ["COUNT", "SUM"], "message": "不支持的聚合函数"}]}
+      ],
+      "properties": {"metrics": [{"name": "total", "func": "sum"}]},
+      "expect": {"ok": true}
+    },
+    {
+      "name": "item-one-of-missing-value-ok",
+      "schema": [
+        {"name": "metrics", "label": "聚合指标", "type": "json", "required": true,
+          "rules": [{"kind": "ITEM_ONE_OF", "itemField": "func", "values": ["COUNT", "SUM"], "message": "不支持的聚合函数"}]}
+      ],
+      "properties": {"metrics": [{"name": "total"}]},
+      "expect": {"ok": true}
+    },
+    {
+      "name": "same-length-fail",
+      "schema": [
+        {"name": "leftKeys", "label": "左关联列", "type": "column-list", "required": true,
+          "rules": [{"kind": "SAME_LENGTH", "otherField": "rightKeys", "message": "左右关联列数量不一致"}]},
+        {"name": "rightKeys", "label": "右关联列", "type": "column-list", "required": true}
+      ],
+      "properties": {"leftKeys": ["a", "b"], "rightKeys": ["c"]},
+      "expect": {"ok": false, "message": "节点「测试节点」左右关联列数量不一致"}
+    },
+    {
+      "name": "same-length-ok",
+      "schema": [
+        {"name": "leftKeys", "label": "左关联列", "type": "column-list", "required": true,
+          "rules": [{"kind": "SAME_LENGTH", "otherField": "rightKeys", "message": "左右关联列数量不一致"}]},
+        {"name": "rightKeys", "label": "右关联列", "type": "column-list", "required": true}
+      ],
+      "properties": {"leftKeys": ["a"], "rightKeys": "[\"c\"]"},
+      "expect": {"ok": true}
+    },
+    {
+      "name": "typed-value-number-fail",
+      "schema": [
+        {"name": "valueType", "label": "值类型", "type": "select", "required": true, "defaultValue": "NUMBER"},
+        {"name": "value", "label": "值", "type": "typed-value", "required": true,
+          "rules": [{"kind": "TYPED_VALUE", "typeField": "valueType", "message": "值不是合法数字/布尔值/JSON"}]}
+      ],
+      "properties": {"value": "abc"},
+      "expect": {"ok": false, "message": "节点「测试节点」值不是合法数字/布尔值/JSON"}
+    },
+    {
+      "name": "typed-value-number-ok",
+      "schema": [
+        {"name": "valueType", "label": "值类型", "type": "select", "required": true, "defaultValue": "NUMBER"},
+        {"name": "value", "label": "值", "type": "typed-value", "required": true,
+          "rules": [{"kind": "TYPED_VALUE", "typeField": "valueType", "message": "值不是合法数字/布尔值/JSON"}]}
+      ],
+      "properties": {"value": "12.5"},
+      "expect": {"ok": true}
+    },
+    {
+      "name": "typed-value-boolean-fail",
+      "schema": [
+        {"name": "valueType", "label": "值类型", "type": "select", "required": true, "defaultValue": "NUMBER"},
+        {"name": "value", "label": "值", "type": "typed-value", "required": true,
+          "rules": [{"kind": "TYPED_VALUE", "typeField": "valueType", "message": "值不是合法数字/布尔值/JSON"}]}
+      ],
+      "properties": {"valueType": "BOOLEAN", "value": "yes"},
+      "expect": {"ok": false, "message": "节点「测试节点」值不是合法数字/布尔值/JSON"}
+    },
+    {
+      "name": "typed-value-boolean-ok",
+      "schema": [
+        {"name": "valueType", "label": "值类型", "type": "select", "required": true, "defaultValue": "NUMBER"},
+        {"name": "value", "label": "值", "type": "typed-value", "required": true,
+          "rules": [{"kind": "TYPED_VALUE", "typeField": "valueType", "message": "值不是合法数字/布尔值/JSON"}]}
+      ],
+      "properties": {"valueType": "BOOLEAN", "value": "TRUE"},
+      "expect": {"ok": true}
+    },
+    {
+      "name": "typed-value-json-fail",
+      "schema": [
+        {"name": "valueType", "label": "值类型", "type": "select", "required": true, "defaultValue": "NUMBER"},
+        {"name": "value", "label": "值", "type": "typed-value", "required": true,
+          "rules": [{"kind": "TYPED_VALUE", "typeField": "valueType", "message": "值不是合法数字/布尔值/JSON"}]}
+      ],
+      "properties": {"valueType": "JSON", "value": "{bad"},
+      "expect": {"ok": false, "message": "节点「测试节点」值不是合法数字/布尔值/JSON"}
+    },
+    {
+      "name": "typed-value-json-ok",
+      "schema": [
+        {"name": "valueType", "label": "值类型", "type": "select", "required": true, "defaultValue": "NUMBER"},
+        {"name": "value", "label": "值", "type": "typed-value", "required": true,
+          "rules": [{"kind": "TYPED_VALUE", "typeField": "valueType", "message": "值不是合法数字/布尔值/JSON"}]}
+      ],
+      "properties": {"valueType": "JSON", "value": "{\"a\":1}"},
+      "expect": {"ok": true}
+    },
+    {
+      "name": "control-json-invalid",
+      "schema": [
+        {"name": "mappings", "label": "映射项", "type": "json", "required": true}
+      ],
+      "properties": {"mappings": "{oops"},
+      "expect": {"ok": false, "message": "节点「测试节点」映射项不是合法 JSON"}
+    },
+    {
+      "name": "control-number-invalid",
+      "schema": [
+        {"name": "maxRows", "label": "最大行数", "type": "number"}
+      ],
+      "properties": {"maxRows": "abc"},
+      "expect": {"ok": false, "message": "节点「测试节点」最大行数必须是数字"}
+    },
+    {
+      "name": "control-table-invalid",
+      "schema": [
+        {"name": "tableRef", "label": "选择表", "type": "table", "required": true}
+      ],
+      "properties": {"tableRef": {"schema": "s"}},
+      "expect": {"ok": false, "message": "节点「测试节点」选表配置格式错误：期望包含 catalog/schema/table 的对象"}
+    },
+    {
+      "name": "control-record-list-valid",
+      "schema": [
+        {"name": "orders", "label": "排序项", "type": "record-list", "required": true,
+          "rules": [{"kind": "ITEMS_REQUIRED", "itemField": "column", "message": "存在未设置排序列的排序项"}]}
+      ],
+      "properties": {"orders": "[{\"column\":\"amount\",\"desc\":true}]"},
+      "expect": {"ok": true}
+    },
+    {
+      "name": "control-record-list-invalid",
+      "schema": [
+        {"name": "orders", "label": "排序项", "type": "record-list", "required": true}
+      ],
+      "properties": {"orders": "{oops"},
+      "expect": {"ok": false, "message": "节点「测试节点」排序项不是合法 JSON"}
+    },
+    {
+      "name": "control-record-list-items-required",
+      "schema": [
+        {"name": "orders", "label": "排序项", "type": "record-list", "required": true,
+          "rules": [{"kind": "ITEMS_REQUIRED", "itemField": "column", "message": "存在未设置排序列的排序项"}]}
+      ],
+      "properties": {"orders": "[{\"desc\":true}]"},
+      "expect": {"ok": false, "message": "节点「测试节点」存在未设置排序列的排序项"}
+    },
+    {
+      "name": "control-db-column-mapping-invalid",
+      "schema": [
+        {"name": "columnMappings", "label": "列映射", "type": "db-column-mapping"}
+      ],
+      "properties": {"columnMappings": "{oops"},
+      "expect": {"ok": false, "message": "节点「测试节点」列映射不是合法 JSON"}
+    }
+  ]
+}

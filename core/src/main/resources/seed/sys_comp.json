@@ -1,0 +1,21 @@
+{
+  "table": "sys_comp",
+  "entity": "com.openloom.core.domain.company.SysCompEntity",
+  "description": "公司/租户占位示例（请替换为真实数据）：domainUserName、domainUserPwd 写明文，写库时自动加密；id 可省略（省略时系统自动生成），需要被其他行引用时请显式指定，指定时推荐写字符串避免精度问题。",
+  "rows": [
+    {
+      "id": "470974426174723586",
+      "code": "1010",
+      "name": "某公司",
+      "sort": 0,
+      "enable": true,
+      "domainServer": "192.168.99.18",
+      "domainServerPort": 389,
+      "domainName": "DOMAIN0",
+      "domainUserName": "",
+      "domainUserPwd": "",
+      "adssoUserInfoCode": "adsso",
+      "adssoUrl": ""
+    }
+  ]
+}

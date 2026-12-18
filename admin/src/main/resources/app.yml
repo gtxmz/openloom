@@ -1,0 +1,186 @@
+solon:
+  app:
+    name: 'openloom'
+    group: 'com.openloom'
+  env: dev #环境配置，会加载对应的配置文件app-dev.yml，建议在dev（开发环境）、test（测试环境）、prd（正式环境）这三个里选
+  logging:
+    logger:
+      root:
+        level: TRACE #此处不要修改，可在系统中动态修改
+    appender:
+      console:
+        level: TRACE #此处不要修改，可在系统中动态修改
+      file:
+        level: TRACE #此处不要修改，可在系统中动态修改
+        name: "logs/${solon.app.name}"
+        enable: true #是否启用
+        extension: ".log.gz" #solonv2.2.18 后支持（例：.log, .log.gz, .log.zip）
+        maxFileSize: "200 MB"
+        maxHistory: "30"
+  serialization:
+    json:
+      dateAsFormat: 'yyyy-MM-dd HH:mm:ss' #配置日期格式（默认输出为时间戳）
+      dateAsTimeZone: 'GMT+8' #配置时区
+      dateAsTicks: false #将date转为毫秒数（和 dateAsFormat 二选一）
+      longAsString: true #将long型转为字符串输出 （默认为false），不转换成字符串JSON传给前端经解析后会丢失long的精度
+      boolAsInt: false   #将bool型转为整型输出 （默认为false）
+      nullStringAsEmpty: false
+      nullBoolAsFalse: false
+      nullNumberAsZero: false
+      nullArrayAsEmpty: false
+      nullAsWriteable: false #输出所有null值
+      enumAsName: true #枚举使用名字（v2.2.1 后支持）
+  threads.virtual.enabled: true #启用虚拟线程池（默认false）
+  #应用元信息输出开启（输出每个插件的信息）
+  output.meta: 0
+  stop:
+    safe: 1
+    delay: 1
+server:
+  http:
+    idleTimeout: 0 #闲置线程或连接超时（0表示自动，默认为5分钟，单位毫秒） //v1.10.13 后支持
+  request:
+    #设定最大的请求包大小（或表单项的值大小）//默认: 2m
+    maxBodySize: 4mb
+    #设定最大的上传文件大小(默认使用 maxBodySize 配置值)；大文件走临时文件与 S3 分片上传
+    maxFileSize: 512mb
+    #设定最大的请求头大小//默认: 8k
+    maxHeaderSize: 8kb #kb,mb
+    #设定上传是否使用临时文件（v2.7.2 后支持。v3.6.0 后失效，由 fileSizeThreshold 替代）
+    #useTempfile: false
+    #设定上传文件大小阀值（v3.6.0 后支持），低于阈值使用内存，高于阈值使用临时文件保存
+    #在过滤器中默认所有上传的文件在Controller处理完后都会删除（全局过滤器中实现）
+    #如果有异步处理的情况，请调用FileUtils.setDoNotDelTempFile()，然后在处理完成后自行删除
+    fileSizeThreshold: 512kb #默认 512kb
+    #设定请求体编码
+    encoding: "utf-8"
+  response:
+    #设定响应体编码
+    encoding: "utf-8"
+  session:
+    cookieName: sessionID
+    timeout: 10
+open-loom: #以下可动态修改的参数会被数据库中储存的对应配置值覆盖，调试时需要注意
+  seed:
+    enabled: true #启动时是否自动导入初始化数据（部分表仅表数据为空时才导入，部分表按设定的键逐行补齐）；种子目录固定为 classpath 的 seed/
+  monitor:
+    enabled: true #是否采集系统监控数据
+    keepDays: 7 #系统监控采样保留天数（天），为0则永不过期
+  notice:
+    flowReadExp: 30 #流程消息已读保留天数（天）：仅清理工作流自动推送且已读超期的消息，为0则从不清理
+  proxy: #可信代理配置
+    ip:
+      #可信代理IP列表（JSON数组，例：["192.168.32.10","192.168.32.11"]）。
+      #只有直连对端IP（remoteIp）命中该列表时才解析 X-Forwarded-For / Forwarded 取客户端真实IP，
+      #并从右向左跳过可信代理取第一个非可信IP；为空（默认）或对端不在列表时一律以直连IP为准并完全忽略请求头，防伪造
+      list: "[]"
+  db:
+    slow-sql: 2 #慢SQL的定义，默认超过2秒即为慢SQL，批量执行的SQL不算
+    record-slow-sql: true #记录慢SQL
+    schema-sync-enabled: true #启动时是否自动同步数据库表结构（判存建表/补索引/补列）；关闭后新增表或字段需手工执行DDL
+  user:
+    ad-account-format: ^\d{5}$ #域控用户名格式，可动态修改
+    account-format: ^([a-z]|[A-Z]|[0-9]){5,20}$ #非域用户名格式，可动态修改
+  login:
+    #受限待办会话可访问接口路径白名单（逗号分隔，数据库中可全量覆盖；包含办理页与审批全流程依赖）
+    todo:
+      path-whitelist: "/flow/taskForm,/flow/approve,/flow/reject,/flow/transfer,/flow/addSign,/flow/cc,/flow/save,/flow/void,/flow/submit,/flow/instanceDetail,/flow/instanceByData,/flow/instanceListByData,/flow/probePrevAssignees,/flow/cancelDraft,/flow/progress,/flow/records,/bizData/page,/bizData/get,/bizData/changes,/bizData/getStartForm,/bizData/getViewSchema,/bizData/searchOptions,/bizData/lookup,/bizData/listPlanView,/bizCalc/preview,/bizCalc/recalc,/dict/getItemListById,/dict/getById,/dept/getSimpleTree,/post/getSimpleTree,/user/simplePageList,/user/listByIds,/common/upload,/common/file,/common/fileName,/common/delete,/common/prepareDraft,/common/previewUrl,/bizDesign/getBoundPrintTemplates,/bizDesign/getPrintTemplateList"
+    #强制修改密码会话可访问接口路径白名单（逗号分隔，数据库中可全量覆盖）
+    change-pwd-whitelist: "/user/updatePwd,/user/info,/perm/getMenuPerms,/auth/signOut"
+    #分享读接口路径白名单（逗号分隔，命中后才建立分享上下文）
+    share-read-whitelist: "/dyPage/getSchema,/bizData/page,/bizData/get,/bizData/changes,/bizData/getStartForm,/bizData/getViewSchema,/bizData/searchOptions,/dict/getItemListById,/dict/getById,/dept/getSimpleTree,/post/getSimpleTree,/user/listByIds,/common/fileName,/common/file,/common/previewUrl"
+    #分享写接口路径白名单（逗号分隔，默认空集表示分享页只读）
+    share-write-whitelist: ""
+    token:
+      name: X-Access-Token
+      timeout: 10800 #有效期（单位：秒），默认3小时，支持动态修改
+      check-ip: true #是否校验token对应的IP，若校验，IP变更后token失效，仅对PC端登录有效
+    #以下域控配置仅单点登录情况，账号密码登录时是根据公司配置来的，不使用此配置
+    retry-count: 3 #最多允许几次登录错误，达到该次数后登录账号+IP将被锁定，0表示不限制
+    ip-lock-time: 15 #IP锁定的时长（分钟）
+    pwd-reg: (?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,16} #校验密码强度的正则
+    pwd-continuous: true #密码不包含3个或以上的连续的数字或者字母
+    pwd-no-account: true #密码不包含用户名
+    default-pwd: Abc@1234, #默认密码，仅针对通过接口创建的非域用户，重置密码功能是用的随机密码
+    #登录IP限制，为空表示不限制，必须是有效的正则表达式，不为空则访问者IP必须与正则匹配
+    ip-limit: ^192\.168\.([0-9]|([1-4][0-9]))\.[0-9]{1,3}$
+    #与最近多少次的密码不能相同，0表示不限制
+    pwd-repeat-count: 3
+    Single-Sign-On: off #单一登录选项：off:关闭，strategy1：后登录踢出先登录，strategy2：已登录禁止再登录
+    allow-admin-sso-login: false #是否允许公司/租户管理员账号单点登录（为了安全建议选否），超级管理员账号默认没法单点登录并且无法配置成允许
+    account-lock-count: 5 #账号级累计锁定阈值：登录失败累计达到该次数后账号将被锁定（与IP无关，换IP不可绕过），0表示不启用；账号+IP级锁定阈值见retry-count
+    account-lock-time: 30 #账号级累计锁定的时长（分钟），锁定期内再次尝试登录会续期
+    account-lock-alert: true #账号被锁定时（含账号+IP级锁与账号级累计锁）是否紧急通知租户管理员
+    weak-pwd-check: true #弱口令检测：登录成功时检测弱口令/历史口令复用并告警通知管理员；改密/设密时命中弱口令字典直接拒绝
+    weak-pwd-custom: "" #在内置弱口令字典之外追加的自定义弱口令，多个以英文逗号分隔，为空则仅用内置字典
+  captcha: #行为验证码（登录失败累计/风险分达标时要求滑块校验），各参数可被数据库中的配置值覆盖
+    enabled: true #行为验证码总开关（灰度）：关闭时登录验证码闸门整体旁路，不要求也不校验
+    tolerant: 0.05 #滑块位置校验的容错率，取值0~1，越小越严格，变更后需重启生效
+    token-expire: 120 #滑块校验通过后一次性凭证的有效期（秒）
+    after-fail-count: 1 #同一账号登录失败累计达到该次数后强制要求验证码，0表示不启用该硬规则
+  ratelimit: #接口令牌桶限流（按IP/设备/账号三个维度独立限流），各参数可被数据库中的配置值覆盖
+    enabled: true #接口限流总开关：关闭后所有场景的限流全部旁路
+    #各场景各维度的桶参数缺省用内置默认值（见RateLimitScene枚举），可按需在「参数配置」中覆盖，key形如：
+    #  open-loom.ratelimit.{场景}.{维度}-capacity 与 open-loom.ratelimit.{场景}.{维度}-rate
+    #例：open-loom.ratelimit.login.ip-capacity=5、open-loom.ratelimit.login.ip-rate=0.05
+    #容量=瞬时突发允许量（最多连续通过数）；速率=每秒回填令牌数（长期平均放行速度）；任一项小于等于0表示该维度不限流
+  risk: #登录风控（失败计数+风险评分，达标触发验证码），各参数可被数据库中的配置值覆盖
+    enabled: true #风控总开关：关闭后不再记录失败因子、不再按风险分触发验证码
+    window-minutes: 10 #失败因子计数的滑动窗口时长（分钟）
+    weight-account: 20 #风险分权重：账号失败次数
+    weight-ip: 5 #风险分权重：IP失败次数
+    weight-device: 15 #风险分权重：设备尝试账号数（每尝试一个不同账号累加）
+    captcha-score: 20 #风险分达到该阈值时要求验证码
+    stuffing-ip-threshold: 20 #撞库告警阈值：同一IP在窗口内的失败次数
+    stuffing-dev-threshold: 5 #撞库告警阈值：同一设备在窗口内尝试的不同账号数
+  log:
+    useMasterInLog: false #是否使用主库记录日志，如果为否则必须创建名为log的数据源
+    opLogExp: 30 #操作日志过期时间（天），为0则永不过期
+    accessLogExp: 20 #访问日志过期时间（天），为0则永不过期
+    errorLogExp: 30 #错误日志过期时间（天），为0则永不过期
+    loginLogExp: 180 #登录日志过期时间（天），为0则永不过期
+    reqLogExp: 90 #请求日志过期时间（天），为0则永不过期
+    taskLogExp: 180 #定时任务日志过期时间（天），为0则永不过期
+    mcpLogExp: 30 #MCP调用日志过期时间（天），为0则永不过期
+    workwxLogExp: 90 #企业微信主动发送消息日志过期时间（天），为0则永不过期
+  mcp: #MCP服务端
+    session-ttl: 1800 #在线会话无请求存活时间（秒），超时后从会话列表消失
+  script: #脚本执行沙箱与超时，超时值可被数据库中的配置值覆盖；类白名单基线在代码中固化，仅可经whitelist.extra追加放行
+    timeout: 10000 #脚本执行超时全局兜底值（毫秒）：场景级超时未配置时使用，仍未配置则用场景内置默认（业务脚本10000、API连接器/动态API/配置校验3000、定时任务300000）
+    timeout.biz: 10000 #业务脚本（含流程节点事件脚本）执行超时（毫秒）
+    timeout.api: 3000 #API连接器请求/响应脚本执行超时（毫秒）
+    timeout.dy-api: 3000 #动态API脚本执行超时（毫秒）
+    timeout.task: 300000 #定时任务脚本执行超时（毫秒）
+    timeout.config: 3000 #配置项校验脚本执行超时（毫秒）
+    whitelist.extra: "com.openloom.*,org.noear.*,java.lang.Thread" #脚本类访问白名单追加项：逗号分隔，精确类名或包前缀（如 com.xxx.util.*），仅可追加放行、不可删减基线
+  dyapi:
+    max-rows: 10000 #手写SQL动态接口单次返回行数上限（默认10000，硬上限100000；匿名/非超管请求按1000）；超过直接报错，避免全量结果集读入内存
+  dataflow: #数据处理流
+    materialize-max-rows: 50000 #物化行数上限：关联/聚合/排序/行列转换需整份读入内存，超过直接报错，调高会增加内存风险
+    materialize-max-bytes: 32 #物化数据量上限（MB，支持小数，32=32MB）：与行数上限共同约束，调高会增加内存风险
+    edge-queue-capacity: 4 #连线通道队列容量（批，建议2~8）：每批约500行，容量越小越省内存、背压越强
+    edge-stall-seconds: 0 #连线停滞告警阈值（秒，0=关闭，生产建议1800）：下游长时间不取数仅告警不中断
+    cancel-grace-seconds: 5 #取消/失败收尾宽限（秒）：超过后强制中断节点线程
+    write-commit-rows: 0 #写节点分段提交行数（0=整条流一次提交）：大于0时每写入N行提交一次事务，避免百万行级长事务，失败时已提交段不回滚
+    run-timeout-seconds: 1800 #运行级总超时（秒，默认1800即30分钟，0按默认值处理）：超过后整体中止并标记失败，避免节点卡死导致运行记录与线程永久滞留
+  #将pom文件中配置的版本号在编译时写入配置文件中
+  version: ${project.version}
+  cluster:
+    enabled: true #是否集群模式，默认false
+    node-id: "" #节点ID（集群内唯一），留空按workerId生成（未分配时退化为本机IP:端口）
+    #advertise-url: "" #本节点对外服务地址（protocol://host:port）；建议不写入配置文件，按节点用 -Dopen-loom.cluster.advertise-url=... 注入（同名键以系统属性为准），缺失或非法将启动失败
+    leader-lease-ms: 15000 #leader租约时长（毫秒）
+    heartbeat-interval-ms: 5000 #心跳与租约续期周期（毫秒），留空按租约的1/3
+    node-expire-factor: 3 #心跳时间超过「周期×倍数」视为离线
+    dydatasource-sync-timeout-ms: 30000 #新建动态数据源时节点间准备/回滚调用的超时（毫秒）
+    forward:
+      path-prefix: /master/ #仅主节点处理的接口前缀，非主节点服务端透明转发到当前leader
+      max-hops: 2 #最大转发跳数，超过即拒绝，防止集群内成环
+      connect-timeout-ms: 3000 #转发连接主节点的超时（毫秒）
+      read-timeout-ms: 600000 #转发等待主节点响应的读超时（毫秒）
+      upload-timeout-ms: 1200000 #转发上传类请求（multipart/二进制流）的读写超时（毫秒）
+  redis:
+    mode: single #Redis部署模式：single/sentinel/cluster（地址见 cache.redis）
+easy-query:
+  #自定义日志实现类，实现了能够动态修改是否打印SQL
+  log-class: com.openloom.core.service.impl.EasyQueryLog

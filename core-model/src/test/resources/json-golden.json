@@ -1,0 +1,22 @@
+{
+  "scalars": "{\"intVal\":1,\"strVal\":\"x\",\"boolVal\":true}",
+  "longs": "{\"big\":1234567890123456789,\"small\":5,\"intVal\":42}",
+  "decimals": "{\"price\":8.95,\"wide\":12345678901234567890.12345}",
+  "enums": "{\"color\":\"GREEN\",\"colors\":[\"RED\",\"GREEN\"]}",
+  "dates": "{\"date\":1700000000123,\"timestamp\":1700000000123}",
+  "javaSqlDates": "{\"sqlDate\":1700000000123,\"sqlTime\":1700000000123}",
+  "localDateTime": "{\"value\":1795419045123}",
+  "localDate": "{\"value\":\"2026-11-23\"}",
+  "localTime": "{\"value\":\"15:30:45.123456789\"}",
+  "offsetDateTime": "{\"value\":\"2026-11-23T15:30:45+08:00\"}",
+  "zonedDateTime": "{\"value\":\"2026-11-23T15:30:45+08:00[Asia/Shanghai]\"}",
+  "mapNull": "{\"b\":1}",
+  "emptyCollections": "{\"arr\":[],\"obj\":{}}",
+  "nested": "{\"data\":{\"a\":1,\"list\":[1,null,{}]}}",
+  "fieldOrder": "{\"z\":1,\"a\":2,\"m\":3}",
+  "arrayNull": "[1,null,\"x\"]",
+  "escapes": "{\"text\":\"中文\\\"引号\\\"\\n换行\\t制表\"}",
+  "numbers": "{\"maxInt\":2147483647,\"minInt\":-2147483648,\"third\":0.30000000000000004,\"neg\":-0.5}",
+  "pojo": "{\"display_name\":\"shown\",\"created\":\"2023-11-15 06:13:20.123\",\"id\":1,\"name\":\"pojo\"}",
+  "pojoList": "[{\"display_name\":\"shown\",\"created\":\"2023-11-15 06:13:20.123\",\"id\":1,\"name\":\"pojo\"},{\"display_name\":\"shown\",\"created\":\"2023-11-15 06:13:20.123\",\"id\":1,\"name\":\"pojo\"}]"
+}

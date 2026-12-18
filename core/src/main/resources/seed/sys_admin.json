@@ -1,0 +1,16 @@
+{
+  "table": "sys_admin",
+  "entity": "com.openloom.core.domain.user.SysAdminEntity",
+  "description": "超级管理员占位示例（禁止直接用于生产）：id 必须显式指定（该表不经过主键拦截器，不会自动生成），推荐写字符串避免精度问题；password 必须是 bcrypt 密文（$2a$10$ 开头，60 位），salt 固定为 bcrypt；totpSecret 写明文由写库时自动加密。导入前务必替换账号与密码。dev 环境（solon.env=dev）初始化时会强制 mustChangePwd=false，其他环境沿用本文件的值。",
+  "rows": [
+    {
+      "id": "470974426174723075",
+      "account": "admin",
+      "name": "超级管理员",
+      "password": "$2a$10$mGVkrRJYeeIjMXS0TJ21v.pGnkejiEqcMw22D8UXUg8/CZE0WFxDi",
+      "salt": "bcrypt",
+      "totpLoginEnabled": false,
+      "mustChangePwd": true
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "table": "sys_biz_module",
+  "entity": "com.openloom.core.domain.bizModule.SysBizModuleEntity",
+  "description": "业务模块（系统内置）：系统初始化创建的模块根节点，其下业务与模型通过固定 id 相互引用，勿改动 id。",
+  "rows": [
+    {
+      "id": "468929795119456770",
+      "name": "系统内置",
+      "sort": 0,
+      "system": true
+    }
+  ]
+}

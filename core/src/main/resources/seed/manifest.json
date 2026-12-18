@@ -1,0 +1,20 @@
+{
+  "description": "初始化数据清单：按数组顺序导入，存在父子或外键关系时必须先父后子。文件名只允许字母、数字、下划线、中横线，且只能声明允许导入的表。除 sys_admin 外各行的 id 可省略（省略时系统自动生成），需要被其他行引用时请显式指定；sys_admin 必须显式指定 id。",
+  "files": [
+    "sys_comp.json",
+    "sys_config.json",
+    "sys_dynamic_page.json",
+    "sys_menu.json",
+    "sys_biz_module.json",
+    "sys_business.json",
+    "sys_dict.json",
+    "sys_dict_item.json",
+    "sys_biz_data_model.json",
+    "sys_biz_data_model_field.json",
+    "sys_api_client.json",
+    "sys_api_config.json",
+    "sys_task.json",
+    "sys_dynamic_datasource_config.json",
+    "sys_admin.json"
+  ]
+}

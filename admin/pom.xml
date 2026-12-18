@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.open-loom</groupId>
+        <artifactId>open-loom</artifactId>
+        <version>${revision}</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>admin</artifactId>
+    <name>admin</name>
+    <description>主模块</description>
+    <properties>
+        <!-- 跳过 deploy 上传，只编译不发布 -->
+        <maven.deploy.skip>true</maven.deploy.skip>
+    </properties>
+    <dependencies>
+        <!-- lombok 在父 POM 以 provided 管理，不跨模块传递，本模块源码使用需自行声明 -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+        </dependency>
+        <!--MYSQL驱动包-->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <version>26.10.0</version>
+            <exclusions>
+                <!-- 仅 X DevAPI 使用，JDBC 链路不需要 -->
+                <exclusion>
+                    <groupId>com.google.protobuf</groupId>
+                    <artifactId>protobuf-java</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <!--ORACLE驱动包-->
+        <!--<dependency>
+            <groupId>com.oracle.database.jdbc</groupId>
+            <artifactId>ojdbc17</artifactId>
+            <version>23.26.4.0.0</version>
+        </dependency>-->
+        <!--MS SQLSERVER驱动包-->
+        <!--<dependency>
+            <groupId>com.microsoft.sqlserver</groupId>
+            <artifactId>mssql-jdbc</artifactId>
+            <version>13.6.3.jre11</version>
+        </dependency>-->
+        <!--H2数据库驱动包-->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <version>2.5.252</version>
+        </dependency>
+        <!--SAP HANA驱动包-->
+        <!--<dependency>
+            <groupId>com.sap.cloud.db.jdbc</groupId>
+            <artifactId>ngdbc</artifactId>
+            <version>2.31.8</version>
+        </dependency>-->
+        <!-- sqlite驱动包-->
+        <!--<dependency>
+            <groupId>org.xerial</groupId>
+            <artifactId>sqlite-jdbc</artifactId>
+            <version>3.55.0.0</version>
+        </dependency>-->
+        <!-- postgresql驱动包 -->
+        <!--<dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>42.7.15</version>
+        </dependency>-->
+        <!-- clickhouse驱动（待更新） -->
+       <!-- <dependency>
+            <groupId>com.clickhouse</groupId>
+            <artifactId>clickhouse-jdbc</artifactId>
+            <version>0.7.2</version>
+        </dependency>-->
+        <!-- 以下2个库ClickHouse的jdbc驱动需要用到 -->
+        <!-- 要与clickhouse的jdbc驱动版本配套，不能随便升级 -->
+        <!--<dependency>
+            <groupId>org.apache.httpcomponents.client5</groupId>
+            <artifactId>httpclient5</artifactId>
+            <version>5.3.1</version>
+        </dependency>
+        <dependency>
+            <groupId>org.lz4</groupId>
+            <artifactId>lz4-java</artifactId>
+            <version>1.8.0</version>
+        </dependency>-->
+        <!-- http服务器 -->
+        <dependency>
+            <groupId>org.noear</groupId>
+            <artifactId>solon-server-jetty-jakarta</artifactId>
+        </dependency>
+        <!-- 企业微信对接模块（可选：不需要时删除本依赖即可不加载） -->
+        <dependency>
+            <groupId>com.open-loom</groupId>
+            <artifactId>workwx</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <!-- 部署形态：集群 / 单机二选一，切换时注释其中一个 -->
+        <!-- 集群 -->
+        <dependency>
+            <groupId>com.open-loom</groupId>
+            <artifactId>cluster</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <!-- 单机 -->
+        <!--<dependency>
+            <groupId>com.open-loom</groupId>
+            <artifactId>standalone</artifactId>
+            <version>${revision}</version>
+        </dependency>-->
+        <!-- 仅用于保证 reactor 构建顺序：处理器经 annotationProcessorPaths 消费，不 import、不打包、不传递 -->
+        <dependency>
+            <groupId>com.open-loom</groupId>
+            <artifactId>apt</artifactId>
+            <version>${revision}</version>
+            <scope>provided</scope>
+        </dependency>
+        <!--<dependency>
+            <groupId>org.noear</groupId>
+            <artifactId>solon-server-jetty-add-websocket-jakarta</artifactId>
+        </dependency>-->
+        <!--<dependency>
+            <groupId>org.noear</groupId>
+            <artifactId>solon-server-undertow-jakarta</artifactId>
+        </dependency>-->
+        <!--<dependency>
+            <groupId>org.noear</groupId>
+            <artifactId>solon.boot.smarthttp</artifactId>
+        </dependency>-->
+        <dependency>
+            <groupId>org.noear</groupId>
+            <artifactId>solon-test-junit5</artifactId>
+            <scope>test</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.noear</groupId>
+                    <artifactId>solon-cache</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+    </dependencies>
+    <build>
+        <finalName>${project.artifactId}</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.noear</groupId>
+                <artifactId>solon-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>com.openloom.admin.App</mainClass>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <annotationProcessorPaths combine.self="override">
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>${lombok.version}</version>
+                        </path>
+                        <path>
+                            <groupId>com.easy-query</groupId>
+                            <artifactId>sql-processor</artifactId>
+                            <version>${easy-query.version}</version>
+                        </path>
+                        <path>
+                            <groupId>com.open-loom</groupId>
+                            <artifactId>apt</artifactId>
+                            <version>${revision}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                    <!-- 业务模块接入示例：独立索引类名 + 模块 id，避免与框架索引互相遮蔽 -->
+                    <compilerArgs>
+                        <arg>-proc:full</arg>
+                        <arg>-Aopenloom.index.module=admin</arg>
+                        <arg>-Aopenloom.index.class=com.openloom.admin.index.AdminEntityIndex</arg>
+                    </compilerArgs>
+                </configuration>
+            </plugin>
+        </plugins>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+            </resource>
+        </resources>
+    </build>
+</project>

@@ -1,0 +1,47 @@
+{
+  "table": "sys_dict",
+  "entity": "com.openloom.core.domain.dict.SysDictEntity",
+  "description": "数据字典（系统内置）：平台自带字典，compId 与 sys_comp 首行公司保持一致；字段 dictId 引用本文件的 id。",
+  "rows": [
+    {
+      "id": "468932106172881922",
+      "code": "user_gender",
+      "name": "用户性别",
+      "sort": 0,
+      "tree": false,
+      "enable": true,
+      "system": true,
+      "compId": "470974426174723586"
+    },
+    {
+      "id": "470272888128669697",
+      "code": "post_type",
+      "name": "岗位类别",
+      "sort": 10,
+      "tree": false,
+      "enable": true,
+      "system": true,
+      "compId": "470974426174723586"
+    },
+    {
+      "id": "470272888128830976",
+      "code": "dept_type",
+      "name": "部门类型",
+      "sort": 20,
+      "tree": false,
+      "enable": true,
+      "system": true,
+      "compId": "470974426174723586"
+    },
+    {
+      "id": "470974285226968579",
+      "code": "user_person_type",
+      "name": "人员类型",
+      "sort": 30,
+      "tree": false,
+      "enable": true,
+      "system": true,
+      "compId": "470974426174723586"
+    }
+  ]
+}

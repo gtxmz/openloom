@@ -1,0 +1,17 @@
+{
+  "table": "sys_api_client",
+  "entity": "com.openloom.core.domain.api.SysApiClientEntity",
+  "description": "外部接口客户端占位示例（请替换为真实数据）：compId 必填（多租户实体），示例值对应 sys_comp.json 中的占位公司 id，替换时请同步修改；headerMap 为 Map<String, List<String>>，每个请求头对应一个字符串数组；id 可省略（省略时系统自动生成），需要被接口配置引用时请显式指定，指定时推荐写字符串避免精度问题。",
+  "rows": [
+    {
+      "id": "470974426174735874",
+      "compId": "470974426174723586",
+      "name": "默认客户端",
+      "ignoreSsl": true,
+      "connectTimeout": 10,
+      "writeTimeout": 120,
+      "readTimeout": 120,
+      "callTimeout": 300
+    }
+  ]
+}

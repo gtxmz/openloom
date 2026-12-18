@@ -1,0 +1,1346 @@
+{
+  "version": 4,
+  "description": "字段权限条件求值与脏值判定双端共享用例集（唯一真源）。Java 侧 FieldPermEvaluatorTest/BizValueKeysTest 与前端 openloom-framework 的 evaluate.test.ts/bizFormData.test.ts 必须逐条断言一致；前端 pretest 会复制本文件并校验 SHA-256，任何一侧改语义都必须同步另一侧并补齐用例。",
+  "semantics": {
+    "emptyActual": "被引用字段归一化后为空时，除 isNull/isNotNull 外一律不命中（含 ne）",
+    "emptyGroup": "items、roleItems 与 groups 均为空的组判为不命中",
+    "maxDepth": "条件组嵌套超过 3 层，超出部分判为不命中",
+    "unknownOperator": "求值器不识别的算子判为不命中",
+    "compareBase": "所有比较都在归一化后的字符串上进行；两侧均可转数值时按数值比较，否则按字符串字典序",
+    "booleanLoose": "BOOLEAN 字段：1/\"1\"/true/\"true\" 归一为 true，0/\"0\"/false/\"false\" 归一为 false",
+    "collectionJoin": "集合/数组逐项字符串化 trim 后逗号 join，跳过空项，全空归一为空",
+    "expectedType": "期望值的归一化类型以被判断字段的类型为准（valueType=FIELD 时同样如此）",
+    "dirtyBase": "dirtyCases 判定「字段相对基线是否变化」：Java 侧落点是 FieldPermService.unchanged（只读字段值未变则不算越权），前端落点是 pickDirtyData（只提交变化字段）。两者都必须走抹平 BOOLEAN 的 normalizeForCompare，否则同一个真值在 tinyint 库读出 1、在布尔库读出 true 会被判成已改",
+    "dirtyBlankEqual": "null、空串、纯空白串、空数组一律视为等价的空值，判未变",
+    "dirtyNestedExcluded": "嵌套对象（OBJECT 字段的 {id,label} 形态）不参与字符串归一，两侧都归一为空即判未变；前端另有结构比较兜底，属前端单侧增强，不进共享用例",
+    "permValues": "四档：REQUIRED必填（隐含可写）/EDITABLE可编辑/READONLY只读/HIDDEN隐藏；非法枚举按 READONLY 降级；可写 = EDITABLE ∪ REQUIRED",
+    "ruleOrder": "规则按数组顺序逐条判定：fieldKey 匹配且条件成立（无 when 恒成立）即覆盖当前结果，后者胜出；不再有「命中角色取最宽」",
+    "roleCondition": "角色条件是规则 when 条件组里的叶子条件 roleItems（operator + roleCodes），与字段条件 items 及子组 groups 按所在组 logic 任意 AND/OR 嵌套；由调用方传入当前用户角色ID集合参与求值",
+    "roleOperators": "in=拥有任一目标角色；notIn=不拥有任一目标角色；includesAll=拥有全部目标角色。目标角色为空：in/includesAll 不命中、notIn 恒命中；用户无角色：in/includesAll 不命中、notIn 命中；不识别算子不命中",
+    "columnPerm": "整表 HIDDEN 时列一律 HIDDEN；否则从整表结果出发，按规则顺序命中列规则（子模型code$列fieldKey）覆盖，后者胜出；无命中列规则继承整表结果",
+    "rowPerm": "整表 READONLY/HIDDEN 时增删改全禁；否则取最后一条命中的整表规则，有效行权限=显式项，缺省项按该规则 perm 推导（可写→true，只读/隐藏→false）"
+  },
+  "cases": [
+    {
+      "id": "eq-text-hit",
+      "desc": "文本相等命中",
+      "types": { "status": "TEXT" },
+      "ctx": { "status": "draft" },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "status", "operator": "eq", "valueType": "CONST", "value": "draft" }] },
+      "expected": true
+    },
+    {
+      "id": "eq-text-miss",
+      "desc": "文本相等不命中",
+      "types": { "status": "TEXT" },
+      "ctx": { "status": "draft" },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "status", "operator": "eq", "valueType": "CONST", "value": "approved" }] },
+      "expected": false
+    },
+    {
+      "id": "eq-decimal-precision",
+      "desc": "DECIMAL 尾零差异视为相等（字符串 \"100.50\" 对常量 100.5）",
+      "types": { "amount": "DECIMAL" },
+      "ctx": { "amount": "100.50" },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "amount", "operator": "eq", "valueType": "CONST", "value": 100.5 }] },
+      "expected": true
+    },
+    {
+      "id": "eq-integer-number-vs-string",
+      "desc": "数值 3 与字符串 \"3\" 相等",
+      "types": { "qty": "INTEGER" },
+      "ctx": { "qty": 3 },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "qty", "operator": "eq", "valueType": "CONST", "value": "3" }] },
+      "expected": true
+    },
+    {
+      "id": "eq-integer-one-vs-one-point-zero",
+      "desc": "1 与 1.0 相等（stripTrailingZeros）",
+      "types": { "qty": "INTEGER" },
+      "ctx": { "qty": 1 },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "qty", "operator": "eq", "valueType": "CONST", "value": 1.0 }] },
+      "expected": true
+    },
+    {
+      "id": "eq-without-types-numeric",
+      "desc": "未提供字段类型时，数值仍按数值归一",
+      "ctx": { "amount": 100 },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "amount", "operator": "eq", "valueType": "CONST", "value": "100" }] },
+      "expected": true
+    },
+    {
+      "id": "ne-text-hit",
+      "desc": "文本不等命中",
+      "types": { "status": "TEXT" },
+      "ctx": { "status": "draft" },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "status", "operator": "ne", "valueType": "CONST", "value": "approved" }] },
+      "expected": true
+    },
+    {
+      "id": "ne-empty-actual-is-false",
+      "desc": "实际值为空时 ne 不命中（空值语义，需显式用 isNull）",
+      "types": { "status": "TEXT" },
+      "ctx": { "status": "" },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "status", "operator": "ne", "valueType": "CONST", "value": "approved" }] },
+      "expected": false
+    },
+    {
+      "id": "isNull-blank-string",
+      "desc": "纯空白串归一为空，isNull 命中",
+      "types": { "remark": "TEXT" },
+      "ctx": { "remark": "   " },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "remark", "operator": "isNull" }] },
+      "expected": true
+    },
+    {
+      "id": "isNull-missing-key",
+      "desc": "上下文缺少该字段时 isNull 命中",
+      "types": { "amount": "DECIMAL" },
+      "ctx": {},
+      "group": { "logic": "AND", "items": [{ "fieldKey": "amount", "operator": "isNull" }] },
+      "expected": true
+    },
+    {
+      "id": "isNotNull-has-value",
+      "desc": "有值时 isNotNull 命中",
+      "types": { "remark": "TEXT" },
+      "ctx": { "remark": "x" },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "remark", "operator": "isNotNull" }] },
+      "expected": true
+    },
+    {
+      "id": "isNotNull-empty-array",
+      "desc": "空数组归一为空，isNotNull 不命中",
+      "ctx": { "rows": [] },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "rows", "operator": "isNotNull" }] },
+      "expected": false
+    },
+    {
+      "id": "isNotNull-subtable-rows",
+      "desc": "子表明细非空时 isNotNull 命中（集合元素为对象时仅保证空/非空判定双端一致）",
+      "ctx": { "sub_detail": [{ "qty": 1 }] },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "sub_detail", "operator": "isNotNull" }] },
+      "expected": true
+    },
+    {
+      "id": "gt-decimal-hit",
+      "desc": "DECIMAL 大于命中",
+      "types": { "amount": "DECIMAL" },
+      "ctx": { "amount": 15000 },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "amount", "operator": "gt", "valueType": "CONST", "value": 10000 }] },
+      "expected": true
+    },
+    {
+      "id": "gt-decimal-miss",
+      "desc": "DECIMAL 大于不命中",
+      "types": { "amount": "DECIMAL" },
+      "ctx": { "amount": 9999.99 },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "amount", "operator": "gt", "valueType": "CONST", "value": 10000 }] },
+      "expected": false
+    },
+    {
+      "id": "ge-boundary",
+      "desc": "ge 边界值命中（闭区间）",
+      "types": { "amount": "DECIMAL" },
+      "ctx": { "amount": 10000 },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "amount", "operator": "ge", "valueType": "CONST", "value": 10000 }] },
+      "expected": true
+    },
+    {
+      "id": "lt-text-numeric-lookalike",
+      "desc": "TEXT 类型但两侧均为数值形态时按数值比较（\"90\" < \"100\"）",
+      "types": { "code": "TEXT" },
+      "ctx": { "code": "90" },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "code", "operator": "lt", "valueType": "CONST", "value": "100" }] },
+      "expected": true
+    },
+    {
+      "id": "le-text-dictionary-order",
+      "desc": "非数值文本按字典序比较",
+      "types": { "name": "TEXT" },
+      "ctx": { "name": "abc" },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "name", "operator": "le", "valueType": "CONST", "value": "abd" }] },
+      "expected": true
+    },
+    {
+      "id": "between-decimal-inclusive-low",
+      "desc": "between 下边界命中（闭区间）",
+      "types": { "amount": "DECIMAL" },
+      "ctx": { "amount": 100 },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "amount", "operator": "between", "valueType": "CONST", "value": [100, 200] }] },
+      "expected": true
+    },
+    {
+      "id": "between-decimal-out",
+      "desc": "between 超出上界不命中",
+      "types": { "amount": "DECIMAL" },
+      "ctx": { "amount": 200.01 },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "amount", "operator": "between", "valueType": "CONST", "value": [100, 200] }] },
+      "expected": false
+    },
+    {
+      "id": "between-wrong-arity",
+      "desc": "between 值不是两元素时判为不命中",
+      "types": { "amount": "DECIMAL" },
+      "ctx": { "amount": 150 },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "amount", "operator": "between", "valueType": "CONST", "value": [100] }] },
+      "expected": false
+    },
+    {
+      "id": "between-date",
+      "desc": "DATE 区间按归一化字符串字典序比较",
+      "types": { "apply_date": "DATE" },
+      "ctx": { "apply_date": "2026-09-05" },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "apply_date", "operator": "between", "valueType": "CONST", "value": ["2026-09-01", "2026-09-30"] }] },
+      "expected": true
+    },
+    {
+      "id": "datetime-t-separator-normalized",
+      "desc": "DATETIME 的 T 分隔符归一为空格后相等",
+      "types": { "created": "DATETIME" },
+      "ctx": { "created": "2026-09-05T10:30:00" },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "created", "operator": "eq", "valueType": "CONST", "value": "2026-09-05 10:30:00" }] },
+      "expected": true
+    },
+    {
+      "id": "datetime-millis-truncated",
+      "desc": "DATETIME 毫秒部分被截断后相等",
+      "types": { "created": "DATETIME" },
+      "ctx": { "created": "2026-09-05 10:30:00.123" },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "created", "operator": "eq", "valueType": "CONST", "value": "2026-09-05 10:30:00" }] },
+      "expected": true
+    },
+    {
+      "id": "boolean-loose-number-one",
+      "desc": "BOOLEAN 字段值为数字 1 时与常量 true 相等（宽松解析覆盖 Number 分支）",
+      "types": { "flag": "BOOLEAN" },
+      "ctx": { "flag": 1 },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "flag", "operator": "eq", "valueType": "CONST", "value": true }] },
+      "expected": true
+    },
+    {
+      "id": "boolean-loose-string-zero",
+      "desc": "BOOLEAN 字段值为字符串 \"0\" 时与常量 false 相等",
+      "types": { "flag": "BOOLEAN" },
+      "ctx": { "flag": "0" },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "flag", "operator": "eq", "valueType": "CONST", "value": false }] },
+      "expected": true
+    },
+    {
+      "id": "boolean-eq-miss",
+      "desc": "BOOLEAN true 与常量 false 不相等",
+      "types": { "flag": "BOOLEAN" },
+      "ctx": { "flag": true },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "flag", "operator": "eq", "valueType": "CONST", "value": false }] },
+      "expected": false
+    },
+    {
+      "id": "in-code-hit",
+      "desc": "字典值命中候选集",
+      "types": { "status": "CODE" },
+      "ctx": { "status": "B" },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "status", "operator": "in", "valueType": "CONST", "value": ["A", "B", "C"] }] },
+      "expected": true
+    },
+    {
+      "id": "in-code-miss",
+      "desc": "字典值不在候选集",
+      "types": { "status": "CODE" },
+      "ctx": { "status": "D" },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "status", "operator": "in", "valueType": "CONST", "value": ["A", "B", "C"] }] },
+      "expected": false
+    },
+    {
+      "id": "notIn-hit",
+      "desc": "notIn 命中",
+      "types": { "status": "CODE" },
+      "ctx": { "status": "D" },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "status", "operator": "notIn", "valueType": "CONST", "value": ["A", "B"] }] },
+      "expected": true
+    },
+    {
+      "id": "notIn-empty-expected",
+      "desc": "notIn 的候选集为空时判为不命中（空期望不放行）",
+      "types": { "status": "CODE" },
+      "ctx": { "status": "D" },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "status", "operator": "notIn", "valueType": "CONST", "value": [] }] },
+      "expected": false
+    },
+    {
+      "id": "in-id-numeric-vs-string-candidate",
+      "desc": "ID 字段数值与字符串候选项归一后命中",
+      "types": { "owner_id": "ID" },
+      "ctx": { "owner_id": 1001 },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "owner_id", "operator": "in", "valueType": "CONST", "value": ["1001", "1002"] }] },
+      "expected": true
+    },
+    {
+      "id": "in-scalar-expected",
+      "desc": "in 的期望值为单值时按单元素集合处理",
+      "types": { "status": "CODE" },
+      "ctx": { "status": "A" },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "status", "operator": "in", "valueType": "CONST", "value": "A" }] },
+      "expected": true
+    },
+    {
+      "id": "like-text-hit",
+      "desc": "文本包含命中",
+      "types": { "remark": "TEXT" },
+      "ctx": { "remark": "请加急处理" },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "remark", "operator": "like", "valueType": "CONST", "value": "加急" }] },
+      "expected": true
+    },
+    {
+      "id": "notLike-text-hit",
+      "desc": "文本不包含命中",
+      "types": { "remark": "TEXT" },
+      "ctx": { "remark": "普通单据" },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "remark", "operator": "notLike", "valueType": "CONST", "value": "加急" }] },
+      "expected": true
+    },
+    {
+      "id": "like-empty-actual",
+      "desc": "实际值为空时 like 不命中",
+      "types": { "remark": "TEXT" },
+      "ctx": { "remark": "" },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "remark", "operator": "like", "valueType": "CONST", "value": "加急" }] },
+      "expected": false
+    },
+    {
+      "id": "like-empty-expected",
+      "desc": "期望值为空时 like 不命中",
+      "types": { "remark": "TEXT" },
+      "ctx": { "remark": "加急" },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "remark", "operator": "like", "valueType": "CONST", "value": "" }] },
+      "expected": false
+    },
+    {
+      "id": "collection-join-key",
+      "desc": "多值字段归一为逗号串后相等",
+      "types": { "tags": "ARRAY_1000" },
+      "ctx": { "tags": ["1", "2"] },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "tags", "operator": "eq", "valueType": "CONST", "value": "1,2" }] },
+      "expected": true
+    },
+    {
+      "id": "valueType-field-hit",
+      "desc": "与另一字段比较：金额大于额度",
+      "types": { "amount": "DECIMAL", "limit_amt": "DECIMAL" },
+      "ctx": { "amount": 5000, "limit_amt": 3000 },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "amount", "operator": "gt", "valueType": "FIELD", "value": "limit_amt" }] },
+      "expected": true
+    },
+    {
+      "id": "valueType-field-empty-target",
+      "desc": "与另一字段比较但目标字段为空时不命中",
+      "types": { "amount": "DECIMAL", "limit_amt": "DECIMAL" },
+      "ctx": { "amount": 5000, "limit_amt": null },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "amount", "operator": "gt", "valueType": "FIELD", "value": "limit_amt" }] },
+      "expected": false
+    },
+    {
+      "id": "valueType-default-is-const",
+      "desc": "valueType 缺省按 CONST 处理",
+      "types": { "amount": "DECIMAL" },
+      "ctx": { "amount": 5 },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "amount", "operator": "eq", "value": 5 }] },
+      "expected": true
+    },
+    {
+      "id": "and-all-hit",
+      "desc": "AND 全部命中",
+      "types": { "amount": "DECIMAL", "status": "CODE" },
+      "ctx": { "amount": 200, "status": "A" },
+      "group": {
+        "logic": "AND",
+        "items": [
+          { "fieldKey": "amount", "operator": "gt", "valueType": "CONST", "value": 100 },
+          { "fieldKey": "status", "operator": "eq", "valueType": "CONST", "value": "A" }
+        ]
+      },
+      "expected": true
+    },
+    {
+      "id": "and-one-miss",
+      "desc": "AND 一项不命中即整体不命中",
+      "types": { "amount": "DECIMAL", "status": "CODE" },
+      "ctx": { "amount": 200, "status": "B" },
+      "group": {
+        "logic": "AND",
+        "items": [
+          { "fieldKey": "amount", "operator": "gt", "valueType": "CONST", "value": 100 },
+          { "fieldKey": "status", "operator": "eq", "valueType": "CONST", "value": "A" }
+        ]
+      },
+      "expected": false
+    },
+    {
+      "id": "or-one-hit",
+      "desc": "OR 一项命中即整体命中",
+      "types": { "amount": "DECIMAL", "status": "CODE" },
+      "ctx": { "amount": 50, "status": "A" },
+      "group": {
+        "logic": "OR",
+        "items": [
+          { "fieldKey": "amount", "operator": "gt", "valueType": "CONST", "value": 100 },
+          { "fieldKey": "status", "operator": "eq", "valueType": "CONST", "value": "A" }
+        ]
+      },
+      "expected": true
+    },
+    {
+      "id": "logic-default-is-and",
+      "desc": "logic 缺省按 AND 处理",
+      "types": { "amount": "DECIMAL", "status": "CODE" },
+      "ctx": { "amount": 200, "status": "B" },
+      "group": {
+        "items": [
+          { "fieldKey": "amount", "operator": "gt", "valueType": "CONST", "value": 100 },
+          { "fieldKey": "status", "operator": "eq", "valueType": "CONST", "value": "A" }
+        ]
+      },
+      "expected": false
+    },
+    {
+      "id": "nested-three-levels",
+      "desc": "三层嵌套（含子组）正常求值",
+      "types": { "amount": "DECIMAL", "status": "CODE", "level": "INTEGER" },
+      "ctx": { "amount": 200, "status": "B", "level": 3 },
+      "group": {
+        "logic": "AND",
+        "items": [{ "fieldKey": "amount", "operator": "gt", "valueType": "CONST", "value": 100 }],
+        "groups": [
+          {
+            "logic": "OR",
+            "items": [{ "fieldKey": "status", "operator": "eq", "valueType": "CONST", "value": "A" }],
+            "groups": [
+              { "logic": "AND", "items": [{ "fieldKey": "level", "operator": "ge", "valueType": "CONST", "value": 3 }] }
+            ]
+          }
+        ]
+      },
+      "expected": true
+    },
+    {
+      "id": "nested-four-levels-overflow",
+      "desc": "第四层超出 MAX_GROUP_DEPTH 判为不命中，逐层向上导致整体不命中",
+      "types": { "a": "INTEGER", "b": "INTEGER", "c": "INTEGER", "d": "INTEGER" },
+      "ctx": { "a": 1, "b": 1, "c": 1, "d": 1 },
+      "group": {
+        "logic": "AND",
+        "items": [{ "fieldKey": "a", "operator": "eq", "valueType": "CONST", "value": 1 }],
+        "groups": [
+          {
+            "logic": "AND",
+            "items": [{ "fieldKey": "b", "operator": "eq", "valueType": "CONST", "value": 1 }],
+            "groups": [
+              {
+                "logic": "AND",
+                "items": [{ "fieldKey": "c", "operator": "eq", "valueType": "CONST", "value": 1 }],
+                "groups": [{ "logic": "AND", "items": [{ "fieldKey": "d", "operator": "eq", "valueType": "CONST", "value": 1 }] }]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": false
+    },
+    {
+      "id": "empty-group-is-false",
+      "desc": "空条件组判为不命中",
+      "types": { "amount": "DECIMAL" },
+      "ctx": { "amount": 1 },
+      "group": { "logic": "AND", "items": [], "groups": [] },
+      "expected": false
+    },
+    {
+      "id": "unknown-operator-is-false",
+      "desc": "不支持的算子判为不命中",
+      "types": { "status": "TEXT" },
+      "ctx": { "status": "draft" },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "status", "operator": "regex", "valueType": "CONST", "value": "^d" }] },
+      "expected": false
+    },
+    {
+      "id": "item-missing-operator",
+      "desc": "条件项缺少算子时判为不命中",
+      "types": { "status": "TEXT" },
+      "ctx": { "status": "draft" },
+      "group": { "logic": "AND", "items": [{ "fieldKey": "status", "valueType": "CONST", "value": "draft" }] },
+      "expected": false
+    },
+    {
+      "id": "null-group-is-false",
+      "desc": "条件组为 null 时判为不命中",
+      "ctx": { "amount": 1 },
+      "group": null,
+      "expected": false
+    },
+    {
+      "id": "role-in-hit",
+      "desc": "角色条件 in：拥有任一目标角色即命中",
+      "roleCodes": ["10", "30"],
+      "group": { "logic": "AND", "roleItems": [{ "operator": "in", "roleCodes": ["10", "20"] }] },
+      "expected": true
+    },
+    {
+      "id": "role-in-miss",
+      "desc": "角色条件 in：没有目标角色时不命中",
+      "roleCodes": ["30"],
+      "group": { "logic": "AND", "roleItems": [{ "operator": "in", "roleCodes": ["10", "20"] }] },
+      "expected": false
+    },
+    {
+      "id": "role-notIn-hit",
+      "desc": "角色条件 notIn：不拥有任一目标角色即命中",
+      "roleCodes": ["30"],
+      "group": { "logic": "AND", "roleItems": [{ "operator": "notIn", "roleCodes": ["10", "20"] }] },
+      "expected": true
+    },
+    {
+      "id": "role-notIn-miss",
+      "desc": "角色条件 notIn：拥有任一目标角色时不命中",
+      "roleCodes": ["10"],
+      "group": { "logic": "AND", "roleItems": [{ "operator": "notIn", "roleCodes": ["10", "20"] }] },
+      "expected": false
+    },
+    {
+      "id": "role-includesAll-hit",
+      "desc": "角色条件 includesAll：拥有全部目标角色时命中",
+      "roleCodes": ["10", "20", "30"],
+      "group": { "logic": "AND", "roleItems": [{ "operator": "includesAll", "roleCodes": ["10", "20"] }] },
+      "expected": true
+    },
+    {
+      "id": "role-includesAll-miss",
+      "desc": "角色条件 includesAll：缺少任一目标角色时不命中",
+      "roleCodes": ["10"],
+      "group": { "logic": "AND", "roleItems": [{ "operator": "includesAll", "roleCodes": ["10", "20"] }] },
+      "expected": false
+    },
+    {
+      "id": "role-in-empty-targets",
+      "desc": "角色条件 in：目标角色为空时不命中",
+      "roleCodes": ["10"],
+      "group": { "logic": "AND", "roleItems": [{ "operator": "in", "roleCodes": [] }] },
+      "expected": false
+    },
+    {
+      "id": "role-includesAll-empty-targets",
+      "desc": "角色条件 includesAll：目标角色为空时不命中（空组不放行）",
+      "roleCodes": ["10"],
+      "group": { "logic": "AND", "roleItems": [{ "operator": "includesAll", "roleCodes": [] }] },
+      "expected": false
+    },
+    {
+      "id": "role-notIn-empty-targets",
+      "desc": "角色条件 notIn：目标角色为空时恒命中",
+      "roleCodes": ["10"],
+      "group": { "logic": "AND", "roleItems": [{ "operator": "notIn", "roleCodes": [] }] },
+      "expected": true
+    },
+    {
+      "id": "role-in-user-no-roles",
+      "desc": "用户无角色时 in 不命中",
+      "roleCodes": [],
+      "group": { "logic": "AND", "roleItems": [{ "operator": "in", "roleCodes": ["10"] }] },
+      "expected": false
+    },
+    {
+      "id": "role-notIn-user-no-roles",
+      "desc": "用户无角色时 notIn 命中",
+      "roleCodes": [],
+      "group": { "logic": "AND", "roleItems": [{ "operator": "notIn", "roleCodes": ["10"] }] },
+      "expected": true
+    },
+    {
+      "id": "role-and-field-hit",
+      "desc": "角色条件与字段条件 AND：两者都命中才命中",
+      "roleCodes": ["10"],
+      "types": { "amount": "DECIMAL" },
+      "ctx": { "amount": 200 },
+      "group": {
+        "logic": "AND",
+        "items": [{ "fieldKey": "amount", "operator": "gt", "valueType": "CONST", "value": 100 }],
+        "roleItems": [{ "operator": "in", "roleCodes": ["10"] }]
+      },
+      "expected": true
+    },
+    {
+      "id": "role-and-field-role-miss",
+      "desc": "角色条件与字段条件 AND：角色不命中则整体不命中",
+      "roleCodes": ["20"],
+      "types": { "amount": "DECIMAL" },
+      "ctx": { "amount": 200 },
+      "group": {
+        "logic": "AND",
+        "items": [{ "fieldKey": "amount", "operator": "gt", "valueType": "CONST", "value": 100 }],
+        "roleItems": [{ "operator": "in", "roleCodes": ["10"] }]
+      },
+      "expected": false
+    },
+    {
+      "id": "role-and-field-field-miss",
+      "desc": "角色条件与字段条件 AND：字段不命中则整体不命中",
+      "roleCodes": ["10"],
+      "types": { "amount": "DECIMAL" },
+      "ctx": { "amount": 50 },
+      "group": {
+        "logic": "AND",
+        "items": [{ "fieldKey": "amount", "operator": "gt", "valueType": "CONST", "value": 100 }],
+        "roleItems": [{ "operator": "in", "roleCodes": ["10"] }]
+      },
+      "expected": false
+    },
+    {
+      "id": "role-or-field-hit",
+      "desc": "角色条件与字段条件 OR：角色不命中但字段命中仍整体命中",
+      "roleCodes": ["20"],
+      "types": { "amount": "DECIMAL" },
+      "ctx": { "amount": 200 },
+      "group": {
+        "logic": "OR",
+        "items": [{ "fieldKey": "amount", "operator": "gt", "valueType": "CONST", "value": 100 }],
+        "roleItems": [{ "operator": "in", "roleCodes": ["10"] }]
+      },
+      "expected": true
+    },
+    {
+      "id": "role-nested-group",
+      "desc": "角色条件在嵌套子组内按所在组 logic 参与求值",
+      "roleCodes": ["10"],
+      "types": { "amount": "DECIMAL" },
+      "ctx": { "amount": 50 },
+      "group": {
+        "logic": "OR",
+        "items": [{ "fieldKey": "amount", "operator": "gt", "valueType": "CONST", "value": 100 }],
+        "groups": [{ "logic": "AND", "roleItems": [{ "operator": "in", "roleCodes": ["10"] }] }]
+      },
+      "expected": true
+    },
+    {
+      "id": "role-unknown-operator",
+      "desc": "角色条件使用不识别算子时判为不命中",
+      "roleCodes": ["10"],
+      "group": { "logic": "AND", "roleItems": [{ "operator": "eq", "roleCodes": ["10"] }] },
+      "expected": false
+    },
+    {
+      "id": "role-item-null-skipped",
+      "desc": "roleItems 中的 null 项被跳过；剩余条件正常求值",
+      "roleCodes": ["10"],
+      "group": { "logic": "AND", "roleItems": [null, { "operator": "in", "roleCodes": ["10"] }] },
+      "expected": true
+    }
+  ],
+  "permCases": [
+    {
+      "id": "null-perm-is-readonly",
+      "desc": "配置为 null 时按缺省只读（调用方应先判空：null 表示节点未启用字段权限）",
+      "perm": null,
+      "fieldKey": "amount",
+      "ctx": {},
+      "expected": "READONLY"
+    },
+    {
+      "id": "mode-missing-defaults-readonly",
+      "desc": "mode 缺省时按只读",
+      "perm": { "rules": [] },
+      "fieldKey": "amount",
+      "ctx": {},
+      "expected": "READONLY"
+    },
+    {
+      "id": "mode-readonly-no-rules",
+      "desc": "全只读模式无规则",
+      "perm": { "mode": "READONLY", "rules": [] },
+      "fieldKey": "amount",
+      "ctx": {},
+      "expected": "READONLY"
+    },
+    {
+      "id": "mode-editable-no-rules",
+      "desc": "全可编辑模式无规则",
+      "perm": { "mode": "EDITABLE", "rules": [] },
+      "fieldKey": "amount",
+      "ctx": {},
+      "expected": "EDITABLE"
+    },
+    {
+      "id": "mode-invalid-falls-back-readonly",
+      "desc": "非法 mode 降级只读",
+      "perm": { "mode": "WHATEVER", "rules": [] },
+      "fieldKey": "amount",
+      "ctx": {},
+      "expected": "READONLY"
+    },
+    {
+      "id": "mode-case-insensitive",
+      "desc": "mode 大小写不敏感",
+      "perm": { "mode": "editable", "rules": [] },
+      "fieldKey": "amount",
+      "ctx": {},
+      "expected": "EDITABLE"
+    },
+    {
+      "id": "empty-fieldkey-returns-base",
+      "desc": "字段名为空时直接返回基础模式",
+      "perm": { "mode": "READONLY", "rules": [{ "fieldKey": "remark", "perm": "EDITABLE" }] },
+      "fieldKey": "",
+      "ctx": {},
+      "expected": "READONLY"
+    },
+    {
+      "id": "static-override-to-editable",
+      "desc": "全只读 + 单字段可编辑",
+      "perm": { "mode": "READONLY", "rules": [{ "fieldKey": "remark", "perm": "EDITABLE" }] },
+      "fieldKey": "remark",
+      "ctx": {},
+      "expected": "EDITABLE"
+    },
+    {
+      "id": "static-override-leaves-other-fields",
+      "desc": "覆盖规则不影响其他字段",
+      "perm": { "mode": "READONLY", "rules": [{ "fieldKey": "remark", "perm": "EDITABLE" }] },
+      "fieldKey": "amount",
+      "ctx": {},
+      "expected": "READONLY"
+    },
+    {
+      "id": "static-override-to-readonly",
+      "desc": "全可编辑 + 单字段只读",
+      "perm": { "mode": "EDITABLE", "rules": [{ "fieldKey": "amount", "perm": "READONLY" }] },
+      "fieldKey": "amount",
+      "ctx": {},
+      "expected": "READONLY"
+    },
+    {
+      "id": "dynamic-hit",
+      "desc": "条件命中时动态规则生效",
+      "perm": {
+        "mode": "READONLY",
+        "rules": [
+          {
+            "fieldKey": "discount",
+            "perm": "EDITABLE",
+            "when": { "logic": "AND", "items": [{ "fieldKey": "amount", "operator": "gt", "valueType": "CONST", "value": 10000 }] }
+          }
+        ]
+      },
+      "fieldKey": "discount",
+      "types": { "amount": "DECIMAL" },
+      "ctx": { "amount": 20000 },
+      "expected": "EDITABLE"
+    },
+    {
+      "id": "dynamic-miss",
+      "desc": "条件不命中时保持基础模式",
+      "perm": {
+        "mode": "READONLY",
+        "rules": [
+          {
+            "fieldKey": "discount",
+            "perm": "EDITABLE",
+            "when": { "logic": "AND", "items": [{ "fieldKey": "amount", "operator": "gt", "valueType": "CONST", "value": 10000 }] }
+          }
+        ]
+      },
+      "fieldKey": "discount",
+      "types": { "amount": "DECIMAL" },
+      "ctx": { "amount": 5000 },
+      "expected": "READONLY"
+    },
+    {
+      "id": "later-rule-wins",
+      "desc": "同一字段多条规则，后者覆盖前者（可编辑被后一条改回只读）",
+      "perm": {
+        "mode": "READONLY",
+        "rules": [
+          { "fieldKey": "remark", "perm": "EDITABLE" },
+          { "fieldKey": "remark", "perm": "READONLY" }
+        ]
+      },
+      "fieldKey": "remark",
+      "ctx": {},
+      "expected": "READONLY"
+    },
+    {
+      "id": "later-rule-wins-reverse",
+      "desc": "同一字段多条规则，后者覆盖前者（只读被后一条改为可编辑）",
+      "perm": {
+        "mode": "READONLY",
+        "rules": [
+          { "fieldKey": "remark", "perm": "READONLY" },
+          { "fieldKey": "remark", "perm": "EDITABLE" }
+        ]
+      },
+      "fieldKey": "remark",
+      "ctx": {},
+      "expected": "EDITABLE"
+    },
+    {
+      "id": "missed-dynamic-rule-does-not-override-static",
+      "desc": "不命中的动态规则不覆盖前面已生效的静态规则",
+      "perm": {
+        "mode": "READONLY",
+        "rules": [
+          { "fieldKey": "remark", "perm": "EDITABLE" },
+          {
+            "fieldKey": "remark",
+            "perm": "READONLY",
+            "when": { "logic": "AND", "items": [{ "fieldKey": "amount", "operator": "gt", "valueType": "CONST", "value": 10000 }] }
+          }
+        ]
+      },
+      "fieldKey": "remark",
+      "types": { "amount": "DECIMAL" },
+      "ctx": { "amount": 1 },
+      "expected": "EDITABLE"
+    },
+    {
+      "id": "static-rule-after-dynamic-always-applies",
+      "desc": "静态规则恒覆盖，即使排在命中的动态规则之后",
+      "perm": {
+        "mode": "READONLY",
+        "rules": [
+          {
+            "fieldKey": "remark",
+            "perm": "EDITABLE",
+            "when": { "logic": "AND", "items": [{ "fieldKey": "amount", "operator": "gt", "valueType": "CONST", "value": 1 }] }
+          },
+          { "fieldKey": "remark", "perm": "READONLY" }
+        ]
+      },
+      "fieldKey": "remark",
+      "types": { "amount": "DECIMAL" },
+      "ctx": { "amount": 100 },
+      "expected": "READONLY"
+    },
+    {
+      "id": "invalid-perm-value-falls-back-readonly",
+      "desc": "非法 perm 值降级只读",
+      "perm": { "mode": "EDITABLE", "rules": [{ "fieldKey": "remark", "perm": "WHATEVER" }] },
+      "fieldKey": "remark",
+      "ctx": {},
+      "expected": "READONLY"
+    },
+    {
+      "id": "null-rule-entry-skipped",
+      "desc": "规则列表中的 null 项被跳过，不影响后续规则",
+      "perm": { "mode": "READONLY", "rules": [null, { "fieldKey": "remark", "perm": "EDITABLE" }] },
+      "fieldKey": "remark",
+      "ctx": {},
+      "expected": "EDITABLE"
+    },
+    {
+      "id": "subtable-code-rule",
+      "desc": "子表整表级权限：以子模型 code 作为 fieldKey",
+      "perm": { "mode": "READONLY", "rules": [{ "fieldKey": "sub_detail", "perm": "EDITABLE" }] },
+      "fieldKey": "sub_detail",
+      "ctx": {},
+      "expected": "EDITABLE"
+    },
+    {
+      "id": "empty-when-group-never-applies",
+      "desc": "when 为空条件组时规则永不生效",
+      "perm": { "mode": "READONLY", "rules": [{ "fieldKey": "remark", "perm": "EDITABLE", "when": { "logic": "AND", "items": [] } }] },
+      "fieldKey": "remark",
+      "ctx": {},
+      "expected": "READONLY"
+    },
+    {
+      "id": "required-perm-resolves",
+      "desc": "REQUIRED 四档解析（必填隐含可写）",
+      "perm": { "mode": "READONLY", "rules": [{ "fieldKey": "remark", "perm": "REQUIRED" }] },
+      "fieldKey": "remark",
+      "ctx": {},
+      "expected": "REQUIRED"
+    },
+    {
+      "id": "hidden-perm-resolves",
+      "desc": "HIDDEN 四档解析",
+      "perm": { "mode": "EDITABLE", "rules": [{ "fieldKey": "remark", "perm": "HIDDEN" }] },
+      "fieldKey": "remark",
+      "ctx": {},
+      "expected": "HIDDEN"
+    },
+    {
+      "id": "role-condition-and-field-hit",
+      "desc": "规则条件=角色包含10 且 数量>1，两者都命中时规则生效",
+      "perm": { "mode": "READONLY", "rules": [
+        { "fieldKey": "amount", "perm": "EDITABLE",
+          "when": { "logic": "AND",
+            "items": [{ "fieldKey": "qty", "operator": "gt", "valueType": "CONST", "value": 1 }],
+            "roleItems": [{ "operator": "in", "roleCodes": ["10"] }] } }
+      ] },
+      "fieldKey": "amount",
+      "roleCodes": ["10"],
+      "types": { "qty": "INTEGER" },
+      "ctx": { "qty": 2 },
+      "expected": "EDITABLE"
+    },
+    {
+      "id": "role-condition-and-field-role-miss",
+      "desc": "角色不命中时规则不生效，保持基础模式",
+      "perm": { "mode": "READONLY", "rules": [
+        { "fieldKey": "amount", "perm": "EDITABLE",
+          "when": { "logic": "AND",
+            "items": [{ "fieldKey": "qty", "operator": "gt", "valueType": "CONST", "value": 1 }],
+            "roleItems": [{ "operator": "in", "roleCodes": ["10"] }] } }
+      ] },
+      "fieldKey": "amount",
+      "roleCodes": ["20"],
+      "types": { "qty": "INTEGER" },
+      "ctx": { "qty": 2 },
+      "expected": "READONLY"
+    },
+    {
+      "id": "role-condition-and-field-field-miss",
+      "desc": "字段条件不命中时规则不生效",
+      "perm": { "mode": "READONLY", "rules": [
+        { "fieldKey": "amount", "perm": "EDITABLE",
+          "when": { "logic": "AND",
+            "items": [{ "fieldKey": "qty", "operator": "gt", "valueType": "CONST", "value": 1 }],
+            "roleItems": [{ "operator": "in", "roleCodes": ["10"] }] } }
+      ] },
+      "fieldKey": "amount",
+      "roleCodes": ["10"],
+      "types": { "qty": "INTEGER" },
+      "ctx": { "qty": 1 },
+      "expected": "READONLY"
+    },
+    {
+      "id": "role-condition-or-field-hit",
+      "desc": "条件为 OR 时角色不命中但字段命中，规则照样生效",
+      "perm": { "mode": "READONLY", "rules": [
+        { "fieldKey": "amount", "perm": "EDITABLE",
+          "when": { "logic": "OR",
+            "items": [{ "fieldKey": "qty", "operator": "gt", "valueType": "CONST", "value": 1 }],
+            "roleItems": [{ "operator": "in", "roleCodes": ["10"] }] } }
+      ] },
+      "fieldKey": "amount",
+      "roleCodes": ["20"],
+      "types": { "qty": "INTEGER" },
+      "ctx": { "qty": 2 },
+      "expected": "EDITABLE"
+    },
+    {
+      "id": "role-condition-notIn",
+      "desc": "角色条件 notIn：不拥有目标角色时规则生效",
+      "perm": { "mode": "READONLY", "rules": [
+        { "fieldKey": "amount", "perm": "EDITABLE",
+          "when": { "logic": "AND", "roleItems": [{ "operator": "notIn", "roleCodes": ["10"] }] } }
+      ] },
+      "fieldKey": "amount",
+      "roleCodes": ["20"],
+      "ctx": {},
+      "expected": "EDITABLE"
+    },
+    {
+      "id": "role-condition-includesAll",
+      "desc": "角色条件 includesAll：拥有全部目标角色时规则生效",
+      "perm": { "mode": "READONLY", "rules": [
+        { "fieldKey": "amount", "perm": "EDITABLE",
+          "when": { "logic": "AND", "roleItems": [{ "operator": "includesAll", "roleCodes": ["10", "20"] }] } }
+      ] },
+      "fieldKey": "amount",
+      "roleCodes": ["10", "20", "30"],
+      "ctx": {},
+      "expected": "EDITABLE"
+    },
+    {
+      "id": "role-condition-without-role-context",
+      "desc": "未传角色上下文时含角色条件的规则不命中",
+      "perm": { "mode": "READONLY", "rules": [
+        { "fieldKey": "amount", "perm": "EDITABLE",
+          "when": { "logic": "AND", "roleItems": [{ "operator": "in", "roleCodes": ["10"] }] } }
+      ] },
+      "fieldKey": "amount",
+      "ctx": {},
+      "expected": "READONLY"
+    },
+    {
+      "id": "role-condition-later-static-wins",
+      "desc": "顺序覆盖：后一条静态规则覆盖先命中的角色条件规则（不取最宽）",
+      "perm": { "mode": "READONLY", "rules": [
+        { "fieldKey": "amount", "perm": "EDITABLE",
+          "when": { "logic": "AND", "roleItems": [{ "operator": "in", "roleCodes": ["10"] }] } },
+        { "fieldKey": "amount", "perm": "HIDDEN" }
+      ] },
+      "fieldKey": "amount",
+      "roleCodes": ["10"],
+      "ctx": {},
+      "expected": "HIDDEN"
+    },
+    {
+      "id": "role-condition-later-rule-wins",
+      "desc": "顺序覆盖：后一条命中的角色条件规则覆盖前面的静态规则",
+      "perm": { "mode": "READONLY", "rules": [
+        { "fieldKey": "amount", "perm": "READONLY" },
+        { "fieldKey": "amount", "perm": "EDITABLE",
+          "when": { "logic": "AND", "roleItems": [{ "operator": "in", "roleCodes": ["10"] }] } }
+      ] },
+      "fieldKey": "amount",
+      "roleCodes": ["10"],
+      "ctx": {},
+      "expected": "EDITABLE"
+    },
+    {
+      "id": "role-condition-empty-targets-in",
+      "desc": "角色条件 in 未选角色时规则不生效",
+      "perm": { "mode": "READONLY", "rules": [
+        { "fieldKey": "amount", "perm": "EDITABLE",
+          "when": { "logic": "AND", "roleItems": [{ "operator": "in", "roleCodes": [] }] } }
+      ] },
+      "fieldKey": "amount",
+      "roleCodes": ["10"],
+      "ctx": {},
+      "expected": "READONLY"
+    },
+    {
+      "id": "role-condition-user-no-roles",
+      "desc": "用户无角色时 in 不命中",
+      "perm": { "mode": "READONLY", "rules": [
+        { "fieldKey": "amount", "perm": "EDITABLE",
+          "when": { "logic": "AND", "roleItems": [{ "operator": "in", "roleCodes": ["10"] }] } }
+      ] },
+      "fieldKey": "amount",
+      "roleCodes": [],
+      "ctx": {},
+      "expected": "READONLY"
+    }
+  ],
+  "columnPermCases": [
+    {
+      "id": "column-inherits-table",
+      "desc": "未配置列规则时继承整表结果",
+      "perm": { "mode": "EDITABLE" },
+      "tableKey": "sub_detail",
+      "columnKey": "qty",
+      "ctx": {},
+      "expected": "EDITABLE"
+    },
+    {
+      "id": "column-baseline-overrides-table",
+      "desc": "基线列规则覆盖整表结果",
+      "perm": { "mode": "EDITABLE", "rules": [{ "fieldKey": "sub_detail$qty", "perm": "READONLY" }] },
+      "tableKey": "sub_detail",
+      "columnKey": "qty",
+      "ctx": {},
+      "expected": "READONLY"
+    },
+    {
+      "id": "column-role-condition-hit",
+      "desc": "角色条件命中的列规则覆盖整表结果",
+      "perm": { "mode": "EDITABLE", "rules": [
+        { "fieldKey": "sub_detail$qty", "perm": "READONLY",
+          "when": { "logic": "AND", "roleItems": [{ "operator": "in", "roleCodes": ["10"] }] } }
+      ] },
+      "tableKey": "sub_detail",
+      "columnKey": "qty",
+      "roleCodes": ["10"],
+      "ctx": {},
+      "expected": "READONLY"
+    },
+    {
+      "id": "column-role-condition-miss-inherits",
+      "desc": "角色条件不命中时继承整表结果",
+      "perm": { "mode": "EDITABLE", "rules": [
+        { "fieldKey": "sub_detail$qty", "perm": "HIDDEN",
+          "when": { "logic": "AND", "roleItems": [{ "operator": "in", "roleCodes": ["10"] }] } }
+      ] },
+      "tableKey": "sub_detail",
+      "columnKey": "qty",
+      "roleCodes": ["20"],
+      "ctx": {},
+      "expected": "EDITABLE"
+    },
+    {
+      "id": "column-role-condition-later-wins",
+      "desc": "顺序覆盖：后一条命中列规则覆盖前一条",
+      "perm": { "mode": "EDITABLE", "rules": [
+        { "fieldKey": "sub_detail$qty", "perm": "HIDDEN",
+          "when": { "logic": "AND", "roleItems": [{ "operator": "in", "roleCodes": ["10"] }] } },
+        { "fieldKey": "sub_detail$qty", "perm": "READONLY" }
+      ] },
+      "tableKey": "sub_detail",
+      "columnKey": "qty",
+      "roleCodes": ["10"],
+      "ctx": {},
+      "expected": "READONLY"
+    },
+    {
+      "id": "column-table-hidden-wins-over-role",
+      "desc": "整表最终隐藏时列一律隐藏，角色列规则不放宽",
+      "perm": { "mode": "EDITABLE", "rules": [
+        { "fieldKey": "sub_detail", "perm": "HIDDEN" },
+        { "fieldKey": "sub_detail$qty", "perm": "EDITABLE",
+          "when": { "logic": "AND", "roleItems": [{ "operator": "in", "roleCodes": ["10"] }] } }
+      ] },
+      "tableKey": "sub_detail",
+      "columnKey": "qty",
+      "roleCodes": ["10"],
+      "ctx": {},
+      "expected": "HIDDEN"
+    }
+  ],
+  "rowPermCases": [
+    {
+      "id": "row-baseline-default-all-allowed",
+      "desc": "可编辑整表且未配行权限时增删改全允许",
+      "perm": { "mode": "EDITABLE" },
+      "tableKey": "sub_detail",
+      "ctx": {},
+      "expected": { "create": true, "update": true, "delete": true }
+    },
+    {
+      "id": "row-baseline-readonly-all-denied",
+      "desc": "只读整表时增删改全禁止",
+      "perm": { "mode": "READONLY" },
+      "tableKey": "sub_detail",
+      "ctx": {},
+      "expected": { "create": false, "update": false, "delete": false }
+    },
+    {
+      "id": "row-baseline-explicit",
+      "desc": "基线显式行权限优先生效",
+      "perm": { "mode": "READONLY", "rules": [
+        { "fieldKey": "sub_detail", "perm": "EDITABLE", "rowPerm": { "create": false, "update": true, "delete": false } }
+      ] },
+      "tableKey": "sub_detail",
+      "ctx": {},
+      "expected": { "create": false, "update": true, "delete": false }
+    },
+    {
+      "id": "row-baseline-derived-from-perm",
+      "desc": "未配置行权限项按该规则 perm 推导（可写→允许）",
+      "perm": { "mode": "READONLY", "rules": [{ "fieldKey": "sub_detail", "perm": "EDITABLE" }] },
+      "tableKey": "sub_detail",
+      "ctx": {},
+      "expected": { "create": true, "update": true, "delete": true }
+    },
+    {
+      "id": "row-role-condition-hit",
+      "desc": "角色条件命中的整表规则提供行权限",
+      "perm": { "mode": "READONLY", "rules": [
+        { "fieldKey": "sub_detail", "perm": "EDITABLE",
+          "rowPerm": { "create": false, "update": true, "delete": false },
+          "when": { "logic": "AND", "roleItems": [{ "operator": "in", "roleCodes": ["10"] }] } }
+      ] },
+      "tableKey": "sub_detail",
+      "roleCodes": ["10"],
+      "ctx": {},
+      "expected": { "create": false, "update": true, "delete": false }
+    },
+    {
+      "id": "row-role-condition-miss-denied",
+      "desc": "角色条件不命中时整表保持只读，增删改全禁",
+      "perm": { "mode": "READONLY", "rules": [
+        { "fieldKey": "sub_detail", "perm": "EDITABLE",
+          "rowPerm": { "create": true, "update": true, "delete": true },
+          "when": { "logic": "AND", "roleItems": [{ "operator": "in", "roleCodes": ["10"] }] } }
+      ] },
+      "tableKey": "sub_detail",
+      "roleCodes": ["20"],
+      "ctx": {},
+      "expected": { "create": false, "update": false, "delete": false }
+    },
+    {
+      "id": "row-role-condition-later-wins",
+      "desc": "顺序覆盖：最后一条命中整表规则的行权限胜出",
+      "perm": { "mode": "READONLY", "rules": [
+        { "fieldKey": "sub_detail", "perm": "EDITABLE",
+          "rowPerm": { "create": true, "update": true, "delete": true },
+          "when": { "logic": "AND", "roleItems": [{ "operator": "in", "roleCodes": ["10"] }] } },
+        { "fieldKey": "sub_detail", "perm": "EDITABLE",
+          "rowPerm": { "create": false, "update": true, "delete": false } }
+      ] },
+      "tableKey": "sub_detail",
+      "roleCodes": ["10"],
+      "ctx": {},
+      "expected": { "create": false, "update": true, "delete": false }
+    }
+  ],
+  "dirtyCases": [
+    {
+      "id": "dirty-text-trim-equal",
+      "desc": "文本仅首尾空白差异，判未变",
+      "fieldKey": "status",
+      "type": "TEXT",
+      "baseline": "draft",
+      "submitted": "  draft  ",
+      "expectedChanged": false
+    },
+    {
+      "id": "dirty-text-changed",
+      "desc": "文本取值变化，判已变",
+      "fieldKey": "status",
+      "type": "TEXT",
+      "baseline": "draft",
+      "submitted": "approved",
+      "expectedChanged": true
+    },
+    {
+      "id": "dirty-blank-shapes-equal",
+      "desc": "空串与纯空白串等价，判未变",
+      "fieldKey": "remark",
+      "type": "TEXT",
+      "baseline": "",
+      "submitted": "   ",
+      "expectedChanged": false
+    },
+    {
+      "id": "dirty-null-vs-empty-string",
+      "desc": "null 与空串等价，判未变",
+      "fieldKey": "remark",
+      "type": "TEXT",
+      "baseline": null,
+      "submitted": "",
+      "expectedChanged": false
+    },
+    {
+      "id": "dirty-decimal-scale-equal",
+      "desc": "DECIMAL 尾零与字符串/数字形态差异，判未变",
+      "fieldKey": "amount",
+      "type": "DECIMAL",
+      "baseline": "100.50",
+      "submitted": 100.5,
+      "expectedChanged": false
+    },
+    {
+      "id": "dirty-decimal-changed",
+      "desc": "DECIMAL 实际取值变化，判已变",
+      "fieldKey": "amount",
+      "type": "DECIMAL",
+      "baseline": "100.50",
+      "submitted": "100.51",
+      "expectedChanged": true
+    },
+    {
+      "id": "dirty-decimal-exponent-equal",
+      "desc": "科学计数法与展开写法等价，判未变",
+      "fieldKey": "amount",
+      "type": "DECIMAL",
+      "baseline": "1e3",
+      "submitted": "1000.000",
+      "expectedChanged": false
+    },
+    {
+      "id": "dirty-integer-string-vs-number",
+      "desc": "INTEGER 的 \"1.0\" 与 1 等价，判未变",
+      "fieldKey": "qty",
+      "type": "INTEGER",
+      "baseline": 1,
+      "submitted": "1.0",
+      "expectedChanged": false
+    },
+    {
+      "id": "dirty-integer-cleared",
+      "desc": "数值型被清空（提交空串），判已变——前端必须显式传 null，丢键会让旧值残留",
+      "fieldKey": "qty",
+      "type": "INTEGER",
+      "baseline": 10,
+      "submitted": "",
+      "expectedChanged": true
+    },
+    {
+      "id": "dirty-text-cleared-to-null",
+      "desc": "文本被清空为 null，判已变",
+      "fieldKey": "remark",
+      "type": "TEXT",
+      "baseline": "abc",
+      "submitted": null,
+      "expectedChanged": true
+    },
+    {
+      "id": "dirty-boolean-number-vs-literal",
+      "desc": "BOOLEAN 的 1 与 true 等价，判未变（MySQL tinyint(1) 与 Oracle number(1) 读出类型不同）",
+      "fieldKey": "enabled",
+      "type": "BOOLEAN",
+      "baseline": 1,
+      "submitted": true,
+      "expectedChanged": false
+    },
+    {
+      "id": "dirty-boolean-string-false-vs-zero",
+      "desc": "BOOLEAN 的 \"false\" 与 \"0\" 等价，判未变",
+      "fieldKey": "enabled",
+      "type": "BOOLEAN",
+      "baseline": "false",
+      "submitted": "0",
+      "expectedChanged": false
+    },
+    {
+      "id": "dirty-boolean-flipped",
+      "desc": "BOOLEAN 真值翻转，判已变",
+      "fieldKey": "enabled",
+      "type": "BOOLEAN",
+      "baseline": false,
+      "submitted": true,
+      "expectedChanged": true
+    },
+    {
+      "id": "dirty-datetime-separator-and-fraction",
+      "desc": "DATETIME 的 T 分隔符与小数秒差异，判未变",
+      "fieldKey": "apply_time",
+      "type": "DATETIME",
+      "baseline": "2026-09-05T10:30:00",
+      "submitted": "2026-09-05 10:30:00.123",
+      "expectedChanged": false
+    },
+    {
+      "id": "dirty-date-changed",
+      "desc": "DATE 取值变化，判已变",
+      "fieldKey": "apply_date",
+      "type": "DATE",
+      "baseline": "2026-09-05",
+      "submitted": "2026-09-06",
+      "expectedChanged": true
+    },
+    {
+      "id": "dirty-id-long-string-equal",
+      "desc": "雪花ID 以字符串下发（longAsString），同值判未变且不能丢精度",
+      "fieldKey": "owner_id",
+      "type": "ID",
+      "baseline": "1234567890123456789",
+      "submitted": "1234567890123456789",
+      "expectedChanged": false
+    },
+    {
+      "id": "dirty-id-long-string-changed",
+      "desc": "雪花ID 仅末位变化也要判已变（转 JS number 会丢精度导致漏判）",
+      "fieldKey": "owner_id",
+      "type": "ID",
+      "baseline": "1234567890123456789",
+      "submitted": "1234567890123456790",
+      "expectedChanged": true
+    },
+    {
+      "id": "dirty-multi-same-set-different-shape",
+      "desc": "多选集合元素形态不同但内容相同，判未变",
+      "fieldKey": "user_ids",
+      "type": "ARRAY_1000",
+      "baseline": ["1", "2"],
+      "submitted": [1, " 2 "],
+      "expectedChanged": false
+    },
+    {
+      "id": "dirty-multi-changed",
+      "desc": "多选集合内容变化，判已变",
+      "fieldKey": "user_ids",
+      "type": "ARRAY_1000",
+      "baseline": ["1", "2"],
+      "submitted": ["1", "3"],
+      "expectedChanged": true
+    },
+    {
+      "id": "dirty-multi-cleared",
+      "desc": "多选集合被清空，判已变",
+      "fieldKey": "user_ids",
+      "type": "ARRAY_1000",
+      "baseline": ["1"],
+      "submitted": [],
+      "expectedChanged": true
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "table": "sys_dynamic_page",
+  "entity": "com.openloom.core.domain.dypage.SysDynamicPageEntity",
+  "description": "动态页面（系统内置）：菜单通过 dynamicPageId 引用，id 为固定引用键，勿改动；schema 为设计器导出的页面配置（由生产库导出转换，已去除审计字段与空值）。",
+  "rows": [
+    {
+      "id": "469860698698638850",
+      "name": "首页（PC端）",
+      "sort": 10,
+      "enable": true,
+      "platform": "pc",
+      "schema": "{\"pageName\":\"首页（PC端）\",\"pageProps\":{\"padding\":\"10px\",\"watermark\":{\"enabled\":false,\"text\":\"水印文字\",\"fontSize\":16,\"color\":\"#000000\",\"opacity\":0.15,\"rotate\":-22}},\"components\":[{\"type\":\"flowCenter\",\"label\":\"流程中心\",\"icon\":\"ep:bell\",\"props\":{\"panelSize\":10},\"headerChildren\":[{\"type\":\"elText\",\"id\":\"mvemy0x362alv4\",\"label\":\"流程中心\",\"input\":false,\"props\":{\"content\":\"流程中心\",\"type\":\"\",\"size\":\"default\",\"tag\":\"span\",\"truncated\":false},\"style\":{\"fontSize\":\"18px\",\"fontWeight\":\"bold\"}}],\"headerRightChildren\":[{\"type\":\"button\",\"id\":\"mvemy0x4o5l290\",\"label\":\"查看全部\",\"icon\":\"ep:pointer\",\"input\":false,\"props\":{\"text\":\"查看全部\",\"type\":\"primary\",\"size\":\"default\",\"plain\":false,\"round\":false,\"circle\":false,\"link\":true,\"icon\":\"\",\"disabled\":false},\"events\":{\"click\":{\"type\":\"function\",\"params\":{\"code\":\"// 新开浏览器页签显示当前标签对应事宜的详情列表（containerComponentId 为流程中心组件ID）\\napi.callMethod(containerComponentId, \\\"openDetail\\\");\"}}}}],\"id\":\"mvemy0x3uflf1l\"}],\"apis\":[],\"globalApiCacheDuration\":1}",
+      "isDir": false,
+      "shareable": false,
+      "shareLoginRequired": true,
+      "version": 1,
+      "maxVersion": 1
+    }
+  ]
+}

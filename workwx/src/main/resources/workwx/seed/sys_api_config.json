@@ -1,0 +1,62 @@
+{
+  "table": "sys_api_config",
+  "entity": "com.openloom.core.domain.api.SysApiConfigEntity",
+  "description": "接口配置占位示例（请替换为真实数据）：compId 必填（多租户实体）；clientId 引用 sys_api_client.json 中的占位客户端 id；method 取 HttpMethodEnum 枚举名（GET/POST/PUT/DELETE/OPTIONS/HEAD/PATCH）；headerMap 为 Map<String, List<String>>；jsonPath 用于从响应体取判定值，resultAnalyzer 为单行表达式（不含换行时按表达式求值，上下文中 result 即 jsonPath 的结果、body 为响应原文），多行则按脚本执行；script 为请求前执行的脚本。",
+  "rows": [
+    {
+      "compId": "470974426174723586",
+      "code": "getWorkWeChatToken",
+      "name": "获取企业微信token",
+      "url": "https://qyapi.weixin.qq.com/cgi-bin/gettoken",
+      "method": "GET",
+      "clientId": "470974426174735874",
+      "jsonPath": "$.errcode",
+      "resultAnalyzer": "\"0\".equals(result)",
+      "deletable": false
+    },
+    {
+      "compId": "470974426174723586",
+      "code": "workWeChatUploadMedia",
+      "name": "上传临时素材到企业微信",
+      "url": "https://qyapi.weixin.qq.com/cgi-bin/media/upload",
+      "method": "POST",
+      "clientId": "470974426174735874",
+      "jsonPath": "$.errcode",
+      "resultAnalyzer": "\"0\".equals(result)",
+      "deletable": false
+    },
+    {
+      "compId": "470974426174723586",
+      "code": "workWeChatRecallMsg",
+      "name": "撤回已发送的企业微信消息",
+      "url": "https://qyapi.weixin.qq.com/cgi-bin/message/recall",
+      "method": "POST",
+      "clientId": "470974426174735874",
+      "jsonPath": "$.errcode",
+      "resultAnalyzer": "\"0\".equals(result)",
+      "deletable": false
+    },
+    {
+      "compId": "470974426174723586",
+      "code": "workWeChatSendMsg",
+      "name": "企业微信应用消息推送",
+      "url": "https://qyapi.weixin.qq.com/cgi-bin/message/send",
+      "method": "POST",
+      "clientId": "470974426174735874",
+      "jsonPath": "$.errcode",
+      "resultAnalyzer": "\"0\".equals(result)",
+      "deletable": false
+    },
+    {
+      "compId": "470974426174723586",
+      "code": "workWeChatUploadImage",
+      "name": "上传图片到企业微信",
+      "url": "https://qyapi.weixin.qq.com/cgi-bin/media/uploadimg",
+      "method": "POST",
+      "clientId": "470974426174735874",
+      "jsonPath": "$.errcode",
+      "resultAnalyzer": "\"0\".equals(result)",
+      "deletable": false
+    }
+  ]
+}

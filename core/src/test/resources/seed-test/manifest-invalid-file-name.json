@@ -1,0 +1,6 @@
+{
+  "description": "非法样例：文件名含路径穿越",
+  "files": [
+    "../escape.json"
+  ]
+}

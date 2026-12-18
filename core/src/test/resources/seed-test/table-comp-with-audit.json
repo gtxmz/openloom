@@ -1,0 +1,15 @@
+{
+  "table": "sys_comp",
+  "entity": "com.openloom.core.domain.company.SysCompEntity",
+  "description": "合法样例：行内带有 createBy/createIp，导入时应被移除",
+  "rows": [
+    {
+      "code": "T",
+      "name": "测试公司",
+      "sort": 1,
+      "enable": true,
+      "createBy": "forged",
+      "createIp": "1.2.3.4"
+    }
+  ]
+}

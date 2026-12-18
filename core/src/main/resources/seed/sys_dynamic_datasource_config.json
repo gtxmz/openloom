@@ -1,0 +1,97 @@
+{
+  "table": "sys_dynamic_datasource_config",
+  "entity": "com.openloom.core.domain.dydatasource.SysDynamicDataSourceConfigEntity",
+  "description": "动态数据源类型配置：新增数据连接时的数据库类型下拉来源。dbType 必须与 DatabaseEnum 的枚举名一致；driverClassName 对应的驱动若不在当前服务端 classpath 内，该类型不会出现在下拉中；jdbcUrlTemplate 中的 {host}/{port}/{dbName}/{path} 为占位符。id 省略（由系统自动生成）。",
+  "rows": [
+    {
+      "dbType": "ORACLE",
+      "dbTypeName": "Oracle",
+      "driverClassName": "oracle.jdbc.OracleDriver",
+      "jdbcUrlTemplate": "jdbc:oracle:thin:@//{host}:1521/{dbName}"
+    },
+    {
+      "dbType": "MSSQL",
+      "dbTypeName": "MSSqlServer(2008R2以上)",
+      "driverClassName": "com.microsoft.sqlserver.jdbc.SQLServerDriver",
+      "jdbcUrlTemplate": "jdbc:sqlserver://{host}:1433;databaseName={dbName};encrypt=false;trustServerCertificate=true;"
+    },
+    {
+      "dbType": "MSSQL_ROW_NUMBER",
+      "dbTypeName": "MSSqlServer(2008R2及以下)",
+      "driverClassName": "com.microsoft.sqlserver.jdbc.SQLServerDriver",
+      "jdbcUrlTemplate": "jdbc:sqlserver://{host}:1433;databaseName={dbName};"
+    },
+    {
+      "dbType": "MYSQL",
+      "dbTypeName": "MySQL",
+      "driverClassName": "com.mysql.cj.jdbc.Driver",
+      "jdbcUrlTemplate": "jdbc:mysql://{host}:3306/{dbName}?useUnicode=true&characterEncoding=utf8&autoReconnect=true&rewriteBatchedStatements=true&allowMultiQueries=true&serverTimezone=GMT%2b8&useCursorFetch=true"
+    },
+    {
+      "dbType": "ORACLE",
+      "dbTypeName": "SAP HANA",
+      "driverClassName": "com.sap.db.jdbc.Driver",
+      "jdbcUrlTemplate": "jdbc:sap://{host}:{port}?reconnect=true"
+    },
+    {
+      "dbType": "CLICKHOUSE",
+      "dbTypeName": "ClickHouse",
+      "driverClassName": "com.clickhouse.jdbc.ClickHouseDriver",
+      "jdbcUrlTemplate": "jdbc:clickhouse://{host}:{port}"
+    },
+    {
+      "dbType": "DAMENG",
+      "dbTypeName": "达梦",
+      "driverClassName": "dm.jdbc.driver.DmDriver",
+      "jdbcUrlTemplate": "jdbc:dm://{host}:5236"
+    },
+    {
+      "dbType": "DB2",
+      "dbTypeName": "DB2",
+      "driverClassName": "com.ibm.db2.jcc.DB2Driver",
+      "jdbcUrlTemplate": "jdbc:db2://{host}:{port}/{dbName}"
+    },
+    {
+      "dbType": "DUCKDB",
+      "dbTypeName": "DuckDB",
+      "driverClassName": "org.duckdb.DuckDBDriver",
+      "jdbcUrlTemplate": "jdbc:duckdb:{path(可选)}"
+    },
+    {
+      "dbType": "GAUSS_DB",
+      "dbTypeName": "GaussDB",
+      "driverClassName": "com.huawei.gaussdb.jdbc.Driver",
+      "jdbcUrlTemplate": "jdbc:gaussdb://{host}:5432/{dbName}?connectTimeout=10&ssl=true"
+    },
+    {
+      "dbType": "H2",
+      "dbTypeName": "H2",
+      "driverClassName": "org.h2.Driver",
+      "jdbcUrlTemplate": "jdbc:h2:mem:{dbName}"
+    },
+    {
+      "dbType": "KINGBASE_ES",
+      "dbTypeName": "人大金仓",
+      "driverClassName": "com.kingbase8.Driver",
+      "jdbcUrlTemplate": "jdbc:kingbase8://{host}:{port}/{dbName}"
+    },
+    {
+      "dbType": "PGSQL",
+      "dbTypeName": "PostgreSQL",
+      "driverClassName": "org.postgresql.Driver",
+      "jdbcUrlTemplate": "jdbc:postgresql://{host}:5432/{dbName}"
+    },
+    {
+      "dbType": "SQLITE",
+      "dbTypeName": "SQLite",
+      "driverClassName": "org.sqlite.JDBC",
+      "jdbcUrlTemplate": "jdbc:sqlite:{path}"
+    },
+    {
+      "dbType": "SQL92",
+      "dbTypeName": "PI",
+      "driverClassName": "com.osisoft.jdbc.Driver",
+      "jdbcUrlTemplate": "jdbc:pioledb://{host}/{path}"
+    }
+  ]
+}

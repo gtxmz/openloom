@@ -1,0 +1,70 @@
+{
+  "table": "sys_business",
+  "entity": "com.openloom.core.domain.bizModule.SysBusinessEntity",
+  "description": "业务清单（系统内置模块下）：承载平台自身业务（人员/角色/岗位/部门/资源/公司租户），moduleId 指向 sys_biz_module 的系统内置模块。",
+  "rows": [
+    {
+      "id": "468931133218962434",
+      "moduleId": "468929795119456770",
+      "name": "人员（不含超管）",
+      "sort": 10,
+      "billNoRule": [],
+      "crossCompany": true,
+      "enable": true
+    },
+    {
+      "id": "468931141890543107",
+      "moduleId": "468929795119456770",
+      "name": "人员（含超管）",
+      "sort": 20,
+      "billNoRule": [],
+      "crossCompany": false,
+      "enable": true
+    },
+    {
+      "id": "468931133218968066",
+      "moduleId": "468929795119456770",
+      "name": "角色",
+      "sort": 30,
+      "billNoRule": [],
+      "crossCompany": true,
+      "enable": true
+    },
+    {
+      "id": "468931133218987011",
+      "moduleId": "468929795119456770",
+      "name": "岗位",
+      "sort": 40,
+      "billNoRule": [],
+      "crossCompany": true,
+      "enable": true
+    },
+    {
+      "id": "468931133218991106",
+      "moduleId": "468929795119456770",
+      "name": "部门",
+      "sort": 50,
+      "billNoRule": [],
+      "crossCompany": true,
+      "enable": true
+    },
+    {
+      "id": "468931133219015171",
+      "moduleId": "468929795119456770",
+      "name": "资源",
+      "sort": 60,
+      "billNoRule": [],
+      "crossCompany": true,
+      "enable": true
+    },
+    {
+      "id": "468931133219029507",
+      "moduleId": "468929795119456770",
+      "name": "公司|租户",
+      "sort": 80,
+      "billNoRule": [],
+      "crossCompany": false,
+      "enable": true
+    }
+  ]
+}

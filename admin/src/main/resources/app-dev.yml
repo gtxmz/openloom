@@ -1,0 +1,117 @@
+# app.yml      #应用主配置（必然会加载），在该配置文件中通过配置solon.env控制加载哪个环境的配置
+# app-dev.yml  #应用开发环境配置
+# app-test.yml  #应用测试环境配置
+# app-prd.yml  #应用正式环境配置
+cache.redis:
+  db: 1
+  #单机环境下非必填，若未配置则自动启用本地内存缓存
+  #集群环境下若open-loom.redis.mode非单机部署，则用英文逗号将各个节点ip:port隔开
+  server: "192.168.90.190:6379"
+  password: "jhkdjhkjdhsIUTYURTU_NzwCt4"
+solon.dataSources:
+  master!: #结尾带!表示注册Bean时除了按名字注册外还要按类型注册，表示默认数据源，只能有一个
+    class: "com.zaxxer.hikari.HikariDataSource"
+    #mysql示例：jdbc:mysql://192.168.90.190:3306/dev?useUnicode=true&characterEncoding=utf8&autoReconnect=true&rewriteBatchedStatements=true&allowMultiQueries=true&serverTimezone=GMT%2b8&useCursorFetch=true
+    #mysql示例中的参数很多，都要加上，一个作用是确保批量操作能生效还有就是避免时区相差8小时的问题
+    #sqlserver示例：jdbc:sqlserver://192.168.90.190:1433;databaseName=dev;encrypt=false;trustServerCertificate=true;
+    #hana示例：jdbcUrl: jdbc:sap://192.168.102.19:30441?reconnect=true
+    #oracle示例：jdbc:oracle:thin:@192.168.90.190:1521/orcl
+    jdbcUrl: jdbc:mysql://192.168.98.189:3306/dev?useUnicode=true&characterEncoding=utf8&autoReconnect=true&rewriteBatchedStatements=true&allowMultiQueries=true&serverTimezone=GMT%2b8&useCursorFetch=true
+    #mysql示例：com.mysql.cj.jdbc.Driver
+    #sqlserver示例：com.microsoft.sqlserver.jdbc.SQLServerDriver
+    #hana示例：com.sap.db.jdbc.Driver
+    #oracle示例：oracle.jdbc.OracleDriver
+    driverClassName: com.mysql.cj.jdbc.Driver
+    username: dev
+    password: Epa8deMbDtRemnR6
+    poolName: master
+    maxPoolSize: 30
+  log: #log数据源用于存储日志（访问日志、操作日志，请求日志，登录日志，错误日志），与主数据库隔开避免影响主库
+    #日志数据源仅为H2数据库时会自动创建表（若不存在对应的表时）
+    class: "com.zaxxer.hikari.HikariDataSource"
+    jdbcUrl: jdbc:h2:file:./db/log;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=TRUE;AUTO_RECONNECT=TRUE
+    driverClassName: org.h2.Driver
+    username: sa
+    password: PWPdEZWF25vQu6Q
+    poolName: log
+    maxPoolSize: 30
+easy-query:
+  master:
+    #oracle,mysql,mssql,pgsql等数据库，如果使用easy-query时都是手工调用SQL，则此处不指定也没问题，否则生成的SQL可能有语法问题
+    #具体枚举值见com.easy-query:sql-solon-plugin库的com.easy.query.solon.integration.option.DatabaseEnum
+    database: mysql
+    #数据库字段名是下划线命名法，JAVA中变量名是小驼峰命名法
+    #例如数据库中的字段名create_time，对应的实体里写的是createTime，如不选择underlined，则无法自动和数据库表字段对应
+    #或者需要通过注解设定字段别名来实现关联，增加了工作量
+    name-conversion: underlined #master数据库必须选择underlined，否则system模块中的实体无法和数据库表字段对应
+    delete-throw: true #物理删除时抛出错误，easy-query默认是逻辑删除
+    print-sql: true #打印SQL及参数，默认值是true，这边设置成false，由open-loom去判断是否要打印（可动态修改）
+    result-size-limit: 10000 #限制全局拉取数据至多多少条（超出报错，避免筛选条件问题导致OOM）,小于等于0时不生效,可通过.configure(o->o.setResultSizeLimit(100000))在查询时临时调整或者使用toStreamResult流式查询
+  log:
+    database: h2
+    name-conversion: underlined
+    delete-throw: false
+    print-sql: false
+    result-size-limit: 10000
+server:
+  port: 8080
+open-loom:
+  id: #本地开发环境雪花ID机器位段：与测试区同段，本地不向正式区同步配置，无需与正式区隔离
+    worker-min: 0 #机器位起始值(0~255)：集群模式由此值起顺位抢号，单机模式直接使用该值
+    worker-max: 127 #机器位结束值(0~255)，仅集群模式生效
+  config:
+    freeze: false #业务配置冻结：本地开发不冻结，设计侧配置可自由修改
+  login:
+    todo:
+      path-whitelist: "/flow/taskForm,/flow/approve,/flow/reject,/flow/transfer,/flow/addSign,/flow/cc,/flow/save,/flow/void,/flow/submit,/flow/instanceDetail,/flow/instanceByData,/flow/instanceListByData,/flow/probePrevAssignees,/flow/cancelDraft,/flow/progress,/flow/records,/bizData/page,/bizData/get,/bizData/changes,/bizData/getStartForm,/bizData/getViewSchema,/bizData/searchOptions,/bizData/lookup,/bizData/listPlanView,/bizCalc/preview,/bizCalc/recalc,/dict/getItemListById,/dict/getById,/dept/getSimpleTree,/post/getSimpleTree,/user/simplePageList,/user/listByIds,/common/upload,/common/file,/common/fileName,/common/delete,/common/prepareDraft,/common/previewUrl,/bizDesign/getBoundPrintTemplates,/bizDesign/getPrintTemplateList"
+      secret: $NvKBDu75P39@!R$TkzKa5eCnCJRAmc^ #受限待办链接生成用到的密钥，没有特别的要求，建议>=32个字符，上线后不可更改（之前的链接会失效）
+    change-pwd-whitelist: "/user/updatePwd,/user/info,/perm/getMenuPerms,/auth/signOut"
+    share-read-whitelist: "/dyPage/getSchema,/bizData/page,/bizData/get,/bizData/changes,/bizData/getStartForm,/bizData/getViewSchema,/bizData/searchOptions,/dict/getItemListById,/dict/getById,/dept/getSimpleTree,/post/getSimpleTree,/user/listByIds,/common/fileName,/common/file,/common/previewUrl"
+    share-write-whitelist: ""
+  db:
+    print-sql: true #是否打印SQL日志，可动态修改
+  log:
+    level: INFO #日志级别，可动态修改
+    globalApiLog: true #开启全局接口日志记录（前端或者第三方系统访问本系统），可随时在系统中开启与关闭
+    payloadLimitBytes: 65536 #日志正文转存阈值（UTF-8 字节），超过该值的请求体/响应体转存为独立文件，可动态修改
+    exportMaxRangeDays: 31 #进程日志导出集群模式最大日期跨度（天，含首尾）
+    exportKeepHours: 24 #进程日志导出结果保留时长（小时）
+    exportTmpDir: "" #进程日志导出临时目录，留空使用系统临时目录
+    exportMaxTotalBytes: 8589934592 #进程日志导出原始日志解压总量上限（字节），默认 8GB
+  script:
+    generation:
+      enabled: true #脚本编译产物按记录分代：关闭后退回单加载器轮换
+    max-generations: 2048 #脚本代次数量上限，超限按最久未用淘汰
+  dataflow: #数据处理流
+    write-commit-rows: 0 #写节点分段提交行数（0=整条流一次提交）：大于0时每写入N行提交一次，失败时已提交段不回滚
+  fr-api: true
+  aes: #AES加密的默认密码
+    pwd: liysh9Phjd73tk1C
+    mode: gcm #加密模式：未配置或ecb=兼容存量密文（默认）；改为gcm=启用GCM新算法
+  rsa: #RSA加密的默认密码
+    #与前端私钥为一对，修改时需要与前端的一起修改
+    public-key: MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDdNvBPTJCj5GahboLTgnWK7uJK
+      IGx1GV5S3zDD+k7+fpD3Gnz+ewUvvMQOOPiJ18cCFl7DV94QVMgok6okXSh+7a81
+      u5wK4Lu+joU/uiwYu8dj4HDfsdGNIVCc0+eJVEIWw32SrUiUvucSQMGd0DcfyMos
+      rgQLfa4NKU3h4K5CRQIDAQAB
+    #与前端公钥为一对，修改时需要与前端的一起修改
+    private-key: MIICdgIBADANBgkqhkiG9w0BAQEFAASCAmAwggJcAgEAAoGBALv3/wpp+HbTrNk6
+      rGXbM1ukoGWDpMaWB8T9W0jgXu0aj+QotSU2C8Anz3cDZzvUF04JLqFcqhjBlsYh
+      VpusgHVNYo18TRi0sIowAyY/88o7rwjPa4QGy00bXKeaRcAXszreO4Up+Sv8qVET
+      SLA6GvdCPbM6KzUnFqs+iFYbaNYTAgMBAAECgYAaJJzhOunmxPwGXoW5yOn0tgnk
+      9JFHWXiNKlu24BXzzjzzE8JWAZVSzXaqa9vA03fGT7qfkL7LoKkyt1JPZoebC/h7
+      dqN+bpdHvFgvKKwchGayEmYhp/9z/xJKtN2DUo8HFrPvvSKCANBkC+Nb7QQrCtDD
+      qauig19R9pPejmgm2QJBAN6x5OjAccR9EmEPei1dG5bqvYX/+rCiZ+2mjgiInoAa
+      wiPUJfds6eZv+l4smyXX18vMtRoHR1QI85SKMQTrEB0CQQDYFJMkx/eDbwdAgQpx
+      tPQAJriCSaK459I0wLHCtsAiGpLpVYZuVcvdl6dq5W7bsfmakJqFmuwjm5F4dFpx
+      VAfvAkAquRw+XvU0if4lqs94tn0dhelYNNTGYFHp8OMc1gD6eKe4MfIatsVk1STG
+      Pm6BYxheW+Z+mNjhUVpRq/VdiS8tAkEAte3k0eQXjq8NsQ60x3Xutq3jTbdH7V0q
+      DEZtpJ6P+GbdaN4ceIt+QU1tpUAVbZ5UpQG5SGJfDb/u5Dc66w4wOwJACUd32XyX
+      AlqeQIu9m5Jf62g0jkhK0GPu8T//NESDOTJSVzVdfOVaiK0geXiVIKeb7Qk9vylh
+      uOXL2/tm1dUHDQ==
+    mode: ecb #填充模式：未配置或ecb=PKCS1兼容前端链路（默认）；改为oaep=启用OAEP填充
+  colum-encrypt: #加密存储字段（FieldTokenCipher）的密钥与初始化向量：一经启用不可更换，否则存量密文无法解密
+    iv: mFEB4WRJhUrAGDGV
+    key: eTmN9ApNXWGGiAqa
+  server: 192.168.98.153 #正式区服务器地址，多个以英文逗号分隔（用于启动时判断环境是否配置错误，比如部署测试区时忘记将env调整为dev，导致误操作正式区数据，此时会启动失败）
+

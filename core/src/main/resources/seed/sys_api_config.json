@@ -1,0 +1,29 @@
+{
+  "table": "sys_api_config",
+  "entity": "com.openloom.core.domain.api.SysApiConfigEntity",
+  "description": "接口配置占位示例（请替换为真实数据）：compId 必填（多租户实体）；clientId 引用 sys_api_client.json 中的占位客户端 id；method 取 HttpMethodEnum 枚举名（GET/POST/PUT/DELETE/OPTIONS/HEAD/PATCH）；headerMap 为 Map<String, List<String>>；jsonPath 用于从响应体取判定值，resultAnalyzer 为单行表达式（不含换行时按表达式求值，上下文中 result 即 jsonPath 的结果、body 为响应原文），多行则按脚本执行；script 为请求前执行的脚本。",
+  "rows": [
+    {
+      "compId": "470974426174723586",
+      "code": "adsso",
+      "name": "查询用户信息(ADSSO)",
+      "url": "http://192.168.98.73/auth/userInfo",
+      "method": "GET",
+      "clientId": "470974426174735874",
+      "jsonPath": "$.code",
+      "resultAnalyzer": "\"0\".equals(result)",
+      "deletable": false
+    },
+    {
+      "compId": "470974426174723586",
+      "code": "getIPAddr",
+      "name": "查询IP对应地址",
+      "url": "https://whois.pconline.com.cn/ipJson.jsp?json=true",
+      "method": "GET",
+      "clientId": "470974426174735874",
+      "jsonPath": "$.addr.length()",
+      "resultAnalyzer": "Integer.parseInt(result) > 0",
+      "deletable": false
+    }
+  ]
+}

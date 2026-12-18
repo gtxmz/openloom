@@ -1,0 +1,102 @@
+{
+  "table": "sys_dict_item",
+  "entity": "com.openloom.core.domain.dict.SysDictItemEntity",
+  "description": "数据字典明细（系统内置）：dictId 指向 sys_dict 的 id。",
+  "rows": [
+    {
+      "id": "468932106172887043",
+      "dictId": "468932106172881922",
+      "value": "MAN",
+      "name": "男",
+      "sort": 0,
+      "enable": true,
+      "compId": "470974426174723586"
+    },
+    {
+      "id": "468932106172891139",
+      "dictId": "468932106172881922",
+      "value": "WOMAN",
+      "name": "女",
+      "sort": 10,
+      "enable": true,
+      "compId": "470974426174723586"
+    },
+    {
+      "id": "468932106172895747",
+      "dictId": "468932106172881922",
+      "value": "UNKNOWN",
+      "name": "未知",
+      "sort": 20,
+      "enable": true,
+      "compId": "470974426174723586"
+    },
+    {
+      "id": "470272888128684033",
+      "dictId": "470272888128669697",
+      "value": "INTERNAL",
+      "name": "内部岗位",
+      "sort": 0,
+      "enable": true,
+      "compId": "470974426174723586"
+    },
+    {
+      "id": "470272888128689664",
+      "dictId": "470272888128669697",
+      "value": "EXTERNAL",
+      "name": "外部岗位",
+      "sort": 10,
+      "enable": true,
+      "compId": "470974426174723586"
+    },
+    {
+      "id": "470272888128834561",
+      "dictId": "470272888128830976",
+      "value": "INTERNAL",
+      "name": "内部部门",
+      "sort": 0,
+      "enable": true,
+      "compId": "470974426174723586"
+    },
+    {
+      "id": "470272888128839681",
+      "dictId": "470272888128830976",
+      "value": "EXTERNAL",
+      "name": "外部部门",
+      "sort": 10,
+      "enable": true,
+      "compId": "470974426174723586"
+    },
+    {
+      "dictId": "470974285226968579",
+      "value": "INTERNAL",
+      "name": "内部员工",
+      "sort": 0,
+      "enable": true,
+      "compId": "470974426174723586"
+    },
+    {
+      "dictId": "470974285226968579",
+      "value": "EXTERNAL",
+      "name": "外部用户",
+      "sort": 10,
+      "enable": true,
+      "compId": "470974426174723586"
+    },
+    {
+      "dictId": "470974285226968579",
+      "value": "API_ACCOUNT",
+      "name": "接口账号",
+      "sort": 20,
+      "enable": true,
+      "compId": "470974426174723586"
+    },
+    {
+      "dictId": "470974285226968579",
+      "value": "OTHER",
+      "name": "其他",
+      "sort": 30,
+      "enable": true,
+      "compId": "470974426174723586"
+    }
+  ]
+}

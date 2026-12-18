@@ -1,0 +1,176 @@
+{
+  "table": "sys_biz_data_model",
+  "entity": "com.openloom.core.domain.bizDesign.SysBizDataModelEntity",
+  "description": "业务数据模型（系统内置业务）：businessId 指向 sys_business，sysTable=true 表示模型导入自平台表（结构只读）；人员含超管业务为数据库视图模型，系统启动时检测到视图缺失会自动创建。",
+  "rows": [
+    {
+      "id": "468976451252142595",
+      "businessId": "468931133218962434",
+      "name": "用户表（不含超管）",
+      "code": "sys_user",
+      "modelType": "main",
+      "tableTypes": [],
+      "description": "",
+      "sysTable": true
+    },
+    {
+      "id": "470272888128332800",
+      "businessId": "468931133218968066",
+      "name": "角色",
+      "code": "sys_role",
+      "modelType": "main",
+      "tableTypes": [],
+      "description": "",
+      "sysTable": true
+    },
+    {
+      "id": "470272888128604160",
+      "businessId": "468931133218987011",
+      "name": "岗位",
+      "code": "sys_post",
+      "modelType": "main",
+      "tableTypes": [],
+      "description": "",
+      "sysTable": true
+    },
+    {
+      "id": "470272888128844801",
+      "businessId": "468931133218991106",
+      "name": "部门",
+      "code": "sys_dept",
+      "modelType": "main",
+      "tableTypes": [],
+      "description": "",
+      "sysTable": true,
+      "sourceType": "table",
+      "sharedRowVisible": false,
+      "storageType": "LOCAL"
+    },
+    {
+      "id": "470272888128961536",
+      "businessId": "468931133219015171",
+      "name": "资源",
+      "code": "sys_res",
+      "modelType": "main",
+      "tableTypes": [],
+      "description": "",
+      "sysTable": true
+    },
+    {
+      "id": "470272888128441344",
+      "businessId": "468931133219029507",
+      "name": "公司|租户",
+      "code": "sys_comp",
+      "modelType": "main",
+      "tableTypes": [],
+      "description": "",
+      "sysTable": true
+    },
+    {
+      "id": "468981893710223363",
+      "businessId": "468931141890543107",
+      "name": "人员视图(含超管)",
+      "code": "v_all_user",
+      "modelType": "main",
+      "tableTypes": [],
+      "description": "人员视图(含超管)",
+      "sourceType": "dbView",
+      "viewConfig": {
+        "columns": [
+          {
+            "name": "id",
+            "label": "id",
+            "type": "ID"
+          },
+          {
+            "name": "account",
+            "label": "account",
+            "type": "TEXT",
+            "length": 255
+          },
+          {
+            "name": "name",
+            "label": "name",
+            "type": "TEXT",
+            "length": 255
+          },
+          {
+            "name": "avatar",
+            "label": "avatar",
+            "type": "ID"
+          },
+          {
+            "name": "deleted",
+            "label": "deleted",
+            "type": "BOOLEAN"
+          }
+        ],
+        "branches": [
+          {
+            "table": "sys_admin",
+            "filter": {
+              "logic": "AND",
+              "items": [],
+              "groups": []
+            },
+            "mapping": {
+              "id": {
+                "kind": "column",
+                "column": "id"
+              },
+              "account": {
+                "kind": "column",
+                "column": "account"
+              },
+              "name": {
+                "kind": "column",
+                "column": "name"
+              },
+              "avatar": {
+                "kind": "column",
+                "column": "avatar"
+              },
+              "deleted": {
+                "kind": "const",
+                "value": false
+              }
+            }
+          },
+          {
+            "table": "sys_user",
+            "filter": {
+              "logic": "AND",
+              "items": [],
+              "groups": []
+            },
+            "mapping": {
+              "id": {
+                "kind": "column",
+                "column": "id"
+              },
+              "account": {
+                "kind": "column",
+                "column": "account"
+              },
+              "name": {
+                "kind": "column",
+                "column": "name"
+              },
+              "avatar": {
+                "kind": "column",
+                "column": "avatar"
+              },
+              "deleted": {
+                "kind": "column",
+                "column": "deleted"
+              }
+            }
+          }
+        ]
+      },
+      "viewSql": "select `id` as `id`, `account` as `account`, `name` as `name`, `avatar` as `avatar`, 0 as `deleted` from `sys_admin` union all select `id` as `id`, `account` as `account`, `name` as `name`, `avatar` as `avatar`, `deleted` as `deleted` from `sys_user`",
+      "viewSyncedSql": "select `id` as `id`, `account` as `account`, `name` as `name`, `avatar` as `avatar`, 0 as `deleted` from `sys_admin` union all select `id` as `id`, `account` as `account`, `name` as `name`, `avatar` as `avatar`, `deleted` as `deleted` from `sys_user`",
+      "sharedRowVisible": false
+    }
+  ]
+}

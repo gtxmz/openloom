@@ -1,0 +1,6 @@
+{
+  "table": "sys_task",
+  "entity": "com.openloom.core.domain.task.SysTaskEntity",
+  "description": "定时任务种子（当前无内置种子任务：日志与文件清理等每日清理已由代码内置任务「每日集中清理」统一执行）",
+  "rows": []
+}

@@ -1,0 +1,10 @@
+{
+  "table": "sys_api_client",
+  "entity": "com.openloom.core.domain.api.SysApiClientEntity",
+  "description": "非法样例：多租户实体缺少 compId",
+  "rows": [
+    {
+      "name": "示例客户端"
+    }
+  ]
+}

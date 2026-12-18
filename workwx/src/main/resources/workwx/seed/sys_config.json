@@ -1,0 +1,22 @@
+{
+  "table": "sys_config",
+  "entity": "com.openloom.core.domain.config.SysConfigEntity",
+  "description": "系统参数初始化数据（来源：现有环境的 sys_config 导出）。id 与审计字段（createTime/createBy/createIp/updateTime/updateBy/updateIp/deleted）由系统生成或自动填充，故不写入；值为空的字段直接省略；controlType 统一写 ConfigControlType 枚举名；numberMin/numberMax 为数字；selectOptions 的空数组已省略；group 为参数分组，前端按该字段生成页签（空表示未分组），sort 按分组块连续排列。",
+  "rows": [
+    {
+      "key": "open-loom.log.workwxLogExp",
+      "value": "90",
+      "name": "企微消息日志过期时间",
+      "group": "日志审计",
+      "buildIn": true,
+      "remark": "企业微信主动发送消息（含撤回、素材上传）日志的保留天数\n单位：天，为0则表示不过期，每天凌晨会有定时任务读取该配置并清理过期数据\n修改后下一次清理任务即生效",
+      "validate": "(value >= 0 AND value % 1 == 0)?true:'参数必须大于等于0且为整数'",
+      "sort": 467,
+      "controlType": "NUMBER",
+      "numberStep": 1,
+      "numberPrecision": 0,
+      "numberMin": 0,
+      "required": true
+    }
+  ]
+}
